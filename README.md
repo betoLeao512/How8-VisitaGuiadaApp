@@ -11,7 +11,7 @@ Aplicativo acadêmico usado nas visitas guiadas à Câmara de Vereadores de Itaj
  Android, iPad, iPhone            guarda os votos e aplica a regra            abre/encerra, vê contagem e apuração
 ```
 
-- **Guia e Telão** da atividade continuam em HTML (simulação 3), fora deste repositório.
+- **Guia e Telão** da atividade continuam em HTML (simulação 3), fora do código do App. Uma versão para o navegador, com a urna simulada na própria tela, está publicada em https://betoleao512.github.io/How8-VisitaGuiadaApp/ (ramo `gh-pages`).
 - O **servidorzinho** é um programa Node sem nenhuma biblioteca de fora. Ele usa **o mesmo arquivo de regra** que o App (`src/domain/urna.ts`), então o tablet e o PC aplicam a mesma regra.
 - A comparação que ajuda: o tablet é a urna eletrônica da seção, e o PC é a apuração. Cada voto leva um número próprio, então, se a rede falhar no meio e o tablet reenviar, o PC reconhece o voto e não conta duas vezes.
 
@@ -52,6 +52,8 @@ Os votos ficam salvos em `servidor/dados/sessao.json`. Se o PC reiniciar, nada s
 ## Gerar o APK e instalar
 
 ### Android (APK pelo EAS, na nuvem da Expo)
+
+O APK pronto da Etapa 2 fica na página de [Releases](https://github.com/betoLeao512/How8-VisitaGuiadaApp/releases). Para gerar um novo:
 
 Precisa de uma conta gratuita em expo.dev.
 
@@ -117,8 +119,7 @@ As evidências de TDD da Etapa 2 estão em [`docs/evidencias-tdd/dev-urna/`](doc
 - Com **vários tablets sem rede ao mesmo tempo**, cada um só sabe dos próprios votos guardados. O PC recusa o excedente quando eles reconectam, e o tablet avisa. Por isso o ideal é rede estável e um tablet por vez em cada grupo.
 - Votos guardados offline que chegam **depois** de a guia encerrar a votação são recusados ("a votação já tinha sido encerrada"). O painel mostra quantos votos cada tablet tem guardados, para a guia esperar antes de encerrar.
 - O painel da guia não tem senha: qualquer aparelho na mesma rede pode abri-lo. Na rede própria (roteador da guia), isso não é problema.
-- A integração com a simulação HTML (guia e telão lendo os votos direto do servidor) ainda não foi feita. O servidor já aceita chamadas da página HTML (CORS liberado).
-- APK e app iOS **ainda não foram compilados nem validados em aparelho** nesta versão.
+- O APK para Android foi gerado pelo EAS em 26/11/2026 e usado num tablet Android com o servidor e o telão. O app iOS **desta versão ainda não foi compilado**; só o protótipo da Etapa 1 rodou em iPhone.
 
 ## Histórico
 
