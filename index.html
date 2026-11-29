@@ -1,0 +1,1828 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Plenário em Jogo · Simulação 3</title></head><body><title>Plenário em Jogo · Simulação 3</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Layout: um tablet em pé no centro da página; trilha das 7 etapas no topo da tela do tablet, conteúdo da etapa abaixo. */
+:root {
+  --page: #e6ebe7; --device: #1e2622; --screen: #fbfcfa; --ink: #1b2620; --muted: #5b6a62; --line: #d5ddd7; --soft: #eef3ef;
+  --plenario: #1f6b4f; --plenario-ink: #ffffff; --brass: #b98a2e;
+  --lia: #0f7c8c; --lia-soft: #dcf0f2; --caio: #c85a1e; --caio-soft: #fbe6d9; --warn: #b3261e;
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --page: #101513; --device: #050807; --screen: #17201c; --ink: #e8efe9; --muted: #9db0a5; --line: #2d3a33; --soft: #1f2a25;
+  --plenario: #3fa57e; --plenario-ink: #06140e; --brass: #d9ae55;
+  --lia: #3fb6c6; --lia-soft: #15343a; --caio: #f08a4b; --caio-soft: #3b2417; --warn: #ff7a70; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --page: #101513; --device: #050807; --screen: #17201c; --ink: #e8efe9; --muted: #9db0a5; --line: #2d3a33; --soft: #1f2a25;
+  --plenario: #3fa57e; --plenario-ink: #06140e; --brass: #d9ae55;
+  --lia: #3fb6c6; --lia-soft: #15343a; --caio: #f08a4b; --caio-soft: #3b2417; --warn: #ff7a70; color-scheme: dark }
+* { box-sizing: border-box; }
+body { background: var(--page); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.45; }
+.page { padding-block: 16px 32px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 14px; justify-items: center; }
+.notice { max-width: 1100px; width: 100%; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; font-size: 0.9rem; color: var(--muted); }
+.notice strong { color: var(--warn); letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.8rem; }
+.device { width: 100%; max-width: 1100px; background: var(--device); border-radius: 34px; padding: 18px; box-shadow: 0 18px 50px rgba(0,0,0,.25); }
+.screen { background: var(--screen); border-radius: 20px; overflow: hidden; display: grid; grid-template-rows: auto 1fr; min-height: 640px; }
+@media (min-width: 900px) { .screen { aspect-ratio: 4 / 3; min-height: 0; } }
+@media (max-width: 600px) { .device { padding: 8px; border-radius: 20px; } .screen { border-radius: 14px; } }
+
+.steps { display: flex; gap: 4px; overflow-x: auto; padding: 10px 12px; background: var(--plenario); }
+.steps button { flex: 1 0 auto; border: 0; background: transparent; color: var(--plenario-ink); opacity: .7; font: 700 0.82rem var(--body); padding: 8px 10px; border-radius: 10px; cursor: pointer; white-space: nowrap; }
+.steps button[aria-current="step"] { opacity: 1; background: color-mix(in srgb, var(--plenario-ink) 18%, transparent); }
+.steps button.reset { flex: 0 0 auto; opacity: 1; border: 2px solid color-mix(in srgb, var(--plenario-ink) 55%, transparent); margin-left: 6px; }
+.steps button span { font-variant-numeric: tabular-nums; margin-right: 4px; }
+.view { overflow-y: auto; padding: 22px 26px 26px; display: grid; align-content: start; gap: 16px; min-width: 0; }
+@media (max-width: 600px) { .view { padding: 16px 14px 20px; } }
+
+h1 { font-family: var(--display); font-weight: 800; font-size: clamp(1.5rem, 3vw, 2.1rem); line-height: 1.1; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--display); font-weight: 600; font-size: 1.2rem; margin: 0; text-wrap: balance; }
+p { margin: 0; max-width: 64ch; }
+.lead { color: var(--muted); font-size: 1.05rem; }
+.eyebrow { font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 700; color: var(--brass); }
+.head { display: grid; gap: 6px; }
+
+button.btn { font: 700 1rem var(--body); border: 2px solid var(--plenario); background: var(--plenario); color: var(--plenario-ink); border-radius: 14px; padding: 12px 20px; min-height: 52px; cursor: pointer; }
+button.btn.ghost { background: transparent; color: var(--plenario); }
+button.btn:disabled { opacity: .45; cursor: not-allowed; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.spacer { flex: 1; }
+
+.tag { display: inline-block; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; }
+.tag.lia { background: var(--lia-soft); color: var(--lia); }
+.tag.caio { background: var(--caio-soft); color: var(--caio); }
+
+/* Cena */
+.comic { position: relative; border-radius: 14px; overflow: hidden; background: #14110d; height: 0; padding-top: 43.5%; max-width: 100%; flex-shrink: 0; }
+@media (max-width: 700px) { .comic { height: auto; padding-top: 0; min-height: 340px; } }
+.panel { position: absolute; inset: 0; animation: fade .7s ease both; }
+.panel .art { width: 100%; height: 100%; object-fit: cover; display: block; transform-origin: 55% 45%; animation: kb 10s ease-out both; }
+@keyframes fade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes kb { from { transform: scale(1) } to { transform: scale(1.08) } }
+.ph { position: absolute; inset: 0; display: grid; place-content: center; gap: 10px; padding: 28px 12%; text-align: center; color: #f5ecd9; font-size: 1rem;
+  background: repeating-linear-gradient(135deg, #2a241c 0 14px, #241f18 14px 28px); border: 3px dashed #8c7a5b; border-radius: 14px; }
+.ph-id { font-family: var(--display); font-weight: 800; font-size: 1.2rem; color: #f2c879; }
+.rec { position: absolute; left: 14px; top: 14px; max-width: 46%; background: #fbe9a6; color: #2b2210; border: 2px solid #1c1710; padding: 10px 14px; font: 700 clamp(0.95rem, 1.7vw, 1.3rem)/1.3 var(--body); box-shadow: 3px 3px 0 #1c1710; }
+.balao { position: absolute; max-width: 44%; background: #fffdf7; color: #1c1710; border: 2.5px solid #1c1710; border-radius: 22px; padding: 12px 16px; font: 700 clamp(1rem, 1.9vw, 1.45rem)/1.28 var(--body); box-shadow: 3px 3px 0 rgba(0,0,0,.25); animation: pop .5s .5s ease both; }
+.balao::after { content: ""; position: absolute; left: 22px; bottom: -14px; width: 18px; height: 16px; background: #fffdf7; border: 2.5px solid #1c1710; border-top: 0; border-right: 0; transform: skewX(30deg); clip-path: polygon(0 0, 100% 0, 0 100%); }
+.balao.dir::after { left: auto; right: 22px; border-left: 0; border-right: 2.5px solid #1c1710; transform: skewX(-30deg); clip-path: polygon(0 0, 100% 0, 100% 100%); }
+.balao .quem { display: block; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: #7a6a4c; }
+@keyframes pop { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+.loja-tag { position: absolute; left: 0; top: 44%; background: #c2185b; color: #fff; font: 800 0.95rem/1 var(--display); padding: 9px 14px 9px 10px; border-radius: 0 10px 10px 0; border: 2px dashed #fff; border-left: 0; box-shadow: 2px 2px 0 rgba(0,0,0,.3); }
+.prov { position: absolute; right: 10px; bottom: 10px; font-size: 0.72rem; font-weight: 700; color: #fff; background: rgba(20,16,10,.7); padding: 3px 8px; border-radius: 6px; }
+.opening { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 22px; padding: 24px; text-align: center; background: #14110d; }
+.open-txt { font-family: var(--display); font-weight: 800; font-size: clamp(1.4rem, 3.4vw, 2.3rem); color: #f5ecd9; max-width: 22ch; text-wrap: balance; }
+button.btn.light { background: #f5ecd9; border-color: #f5ecd9; color: #14110d; }
+.pause { background: var(--soft); color: var(--ink); border-left: 6px solid var(--brass); border-radius: 14px; padding: 14px 16px; display: grid; gap: 8px; }
+.dots { display: flex; gap: 6px; align-items: center; }
+.dots i { width: 12px; height: 12px; border-radius: 50%; background: var(--line); display: inline-block; }
+.dots i.p { border-radius: 3px; }
+.dots i.seen { background: var(--plenario); }
+.dots i.now { background: var(--brass); }
+@media (max-width: 700px) { .rec, .balao { font-size: 0.85rem; max-width: 60%; } }
+@media (prefers-reduced-motion: reduce) { .panel, .panel .art, .balao { animation: none; } }
+.pause .q { font-family: var(--display); font-weight: 600; font-size: 1.15rem; }
+.qbig { min-height: 46vh; display: grid; align-content: center; gap: 18px; padding: 36px 40px; border-radius: 20px; background: var(--plenario); color: var(--plenario-ink); animation: fade .5s ease both; }
+.qtema { font-size: clamp(0.9rem, 1.6vw, 1.15rem); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; opacity: .8; }
+.qtxt { font-family: var(--display); font-weight: 800; font-size: clamp(1.8rem, 4.4vw, 3.4rem); line-height: 1.15; max-width: 26ch; text-wrap: balance; }
+.qjust { font-size: clamp(1rem, 2vw, 1.5rem); font-weight: 700; opacity: .85; border-top: 2px solid color-mix(in srgb, var(--plenario-ink) 35%, transparent); padding-top: 14px; max-width: 30ch; }
+.count { display: flex; align-items: center; justify-content: center; gap: 18px; padding: 10px 0; }
+.cbtn { width: 72px; height: 72px; border-radius: 50%; border: 3px solid var(--plenario); background: transparent; color: var(--plenario); font: 800 2.2rem/1 var(--display); cursor: pointer; }
+.cbtn:disabled { opacity: .35; cursor: not-allowed; }
+.cnum { display: grid; justify-items: center; gap: 2px; color: var(--muted); font-weight: 700; }
+.cnum input { width: 3.2ch; text-align: center; font: 800 clamp(3.5rem, 9vw, 5.5rem)/1 var(--display); color: var(--plenario); background: transparent; border: 0; border-bottom: 3px solid var(--line); -moz-appearance: textfield; }
+.cnum input::-webkit-outer-spin-button, .cnum input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.preview { display: grid; gap: 10px; justify-items: center; text-align: center; }
+.pgroups { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.pg { display: grid; gap: 4px; justify-items: center; padding: 12px 16px; border-radius: 14px; border: 2px solid var(--line); min-width: 96px; }
+.pg.lia { background: var(--lia-soft); border-color: color-mix(in srgb, var(--lia) 45%, var(--line)); }
+.pg.caio { background: var(--caio-soft); border-color: color-mix(in srgb, var(--caio) 45%, var(--line)); }
+.pg strong { font-family: var(--display); font-size: 1.5rem; }
+.qdots { display: flex; gap: 8px; flex-wrap: wrap; }
+.qdot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--plenario); background: transparent; cursor: pointer; padding: 0; }
+.qdot.seen { background: color-mix(in srgb, var(--plenario) 45%, transparent); }
+.qdot.now { background: var(--brass); border-color: var(--brass); }
+@media (max-width: 600px) { .qbig { padding: 24px 20px; min-height: 0; } }
+.questions { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.questions button { text-align: left; font: 400 1rem var(--body); color: var(--ink); background: var(--soft); border: 2px solid transparent; border-radius: 12px; padding: 12px 14px; cursor: pointer; }
+.questions .tema { display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brass); margin-bottom: 4px; }
+.questions button[aria-pressed="true"] { border-color: var(--plenario); }
+.questions button[aria-pressed="true"]::before { content: "✓ "; color: var(--plenario); font-weight: 700; }
+
+/* Grupos */
+.groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.group { border: 2px solid var(--line); border-radius: 14px; padding: 12px; display: grid; gap: 8px; min-width: 0; background: var(--screen); }
+.group.lia { border-color: color-mix(in srgb, var(--lia) 45%, var(--line)); }
+.group.caio { border-color: color-mix(in srgb, var(--caio) 45%, var(--line)); }
+.group .top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.group .name { font-family: var(--display); font-weight: 600; font-size: 1.05rem; }
+.seg { display: inline-flex; border: 2px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg button { border: 0; background: transparent; color: var(--muted); font: 700 0.85rem var(--body); padding: 6px 10px; cursor: pointer; }
+.seg button[aria-pressed="true"].lia { background: var(--lia); color: #fff; }
+.seg button[aria-pressed="true"].caio { background: var(--caio); color: #fff; }
+.stepper { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.stepper button { width: 34px; height: 34px; border-radius: 9px; border: 2px solid var(--line); background: transparent; color: var(--ink); font-weight: 700; cursor: pointer; }
+.status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: 10px; background: var(--soft); }
+.status .st { font-weight: 700; font-size: 1.05rem; color: var(--muted); }
+.status.done { background: color-mix(in srgb, var(--plenario) 14%, var(--screen)); }
+.status.done .st { color: var(--plenario); font-size: 1.25rem; }
+.guia { border: 3px dashed var(--brass); border-radius: 14px; padding: 16px; display: grid; gap: 10px; background: var(--screen); }
+.guia .warn { font-size: 0.9rem; color: var(--muted); }
+textarea { width: 100%; min-height: 88px; resize: vertical; font: 1rem var(--body); color: var(--ink); background: var(--soft); border: 2px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.sum { font-size: 0.95rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* Regras lado a lado */
+.rules { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.rule { border-radius: 12px; padding: 12px; background: var(--soft); display: grid; gap: 6px; min-width: 0; border: 2px solid transparent; }
+.rule.lia { background: var(--lia-soft); } .rule.caio { background: var(--caio-soft); }
+.rule.now { border-color: var(--brass); }
+.rule .who { font-size: 0.8rem; color: var(--muted); font-weight: 700; }
+.rule .txt { font-size: 1rem; }
+
+.clock { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; background: var(--soft); border-radius: 16px; padding: 14px 18px; }
+.clock .big { font-family: var(--display); font-weight: 800; font-size: clamp(2.6rem, 7vw, 4rem); font-variant-numeric: tabular-nums; line-height: 1; color: var(--plenario); min-width: 3.2ch; }
+.clock .big.low { color: var(--warn); }
+.tbtns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.clock .who { display: grid; gap: 2px; }
+
+/* Urna */
+.booth { border: 3px solid var(--plenario); border-radius: 18px; padding: 18px; display: grid; gap: 14px; background: var(--screen); }
+.queue { display: flex; gap: 6px; flex-wrap: wrap; }
+.queue i { width: 22px; height: 22px; border-radius: 50%; background: var(--line); display: inline-block; }
+.queue i.done { background: var(--plenario); }
+.queue i.now { outline: 3px solid var(--brass); outline-offset: 1px; background: var(--screen); }
+.ballot { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.ballot button { text-align: left; font: 400 1.02rem var(--body); color: var(--ink); border: 3px solid var(--line); background: var(--screen); border-radius: 14px; padding: 14px; cursor: pointer; display: grid; gap: 6px; }
+.ballot button[aria-pressed="true"] { border-color: var(--plenario); background: var(--soft); }
+.ballot .tag { justify-self: start; }
+.ballot button:disabled { opacity: .35; cursor: not-allowed; }
+.pick { display: flex; flex-wrap: wrap; gap: 8px; }
+.pick button { font: 700 1rem var(--body); border: 3px solid var(--line); background: var(--screen); color: var(--ink); border-radius: 12px; padding: 12px 16px; cursor: pointer; min-height: 52px; }
+.pick button.lia { border-color: color-mix(in srgb, var(--lia) 60%, var(--line)); }
+.pick button.caio { border-color: color-mix(in srgb, var(--caio) 60%, var(--line)); }
+.pick button:disabled { opacity: .45; cursor: not-allowed; text-decoration: line-through; }
+.hidden-screen { text-align: center; padding: 36px 12px; display: grid; gap: 12px; justify-items: center; }
+.hidden-screen .lock { font-family: var(--display); font-weight: 800; font-size: 2rem; }
+.toggle { display: inline-flex; gap: 8px; align-items: center; font-size: 0.95rem; color: var(--muted); }
+.toggle input { width: 20px; height: 20px; accent-color: var(--plenario); }
+.helper { font-size: 0.9rem; color: var(--muted); border-left: 4px solid var(--brass); padding: 4px 0 4px 10px; }
+
+/* Apuração */
+.tally { display: grid; gap: 8px; }
+.trow { display: grid; grid-template-columns: minmax(0, 1fr) 3.2em; gap: 10px; align-items: center; }
+.trow .lbl { display: grid; gap: 4px; min-width: 0; }
+.trow .lbl span { font-size: 0.95rem; }
+.trow .track { height: 14px; border-radius: 99px; background: var(--soft); overflow: hidden; }
+.trow .track i { display: block; height: 100%; border-radius: 99px; }
+.trow .track i.lia { background: var(--lia); } .trow .track i.caio { background: var(--caio); }
+.trow .n { font-variant-numeric: tabular-nums; font-weight: 700; text-align: right; }
+.trow.win .lbl span { font-weight: 700; }
+.trow.win .lbl span::before { content: "Aprovada · "; color: var(--plenario); }
+.nos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.stat { border-radius: 16px; padding: 16px; display: grid; gap: 6px; }
+.stat.lia { background: var(--lia-soft); } .stat.caio { background: var(--caio-soft); } .stat.all { background: var(--soft); }
+.stat .pct { font-family: var(--display); font-weight: 800; font-size: 2.6rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.stat.lia .pct { color: var(--lia); } .stat.caio .pct { color: var(--caio); } .stat.all .pct { color: var(--plenario); }
+.ask { background: var(--plenario); color: var(--plenario-ink); border-radius: 16px; padding: 18px; display: grid; gap: 8px; }
+.ask h2 { font-size: 1.5rem; }
+.ask ul { margin: 0; padding-left: 20px; }
+
+/* Revelação */
+.reveal { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+.card { border-radius: 16px; padding: 16px; background: var(--soft); display: grid; gap: 8px; align-content: start; }
+.card.hl { background: var(--plenario); color: var(--plenario-ink); }
+.card .law { font-family: var(--display); font-weight: 800; font-size: 1.6rem; }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.split > div { border-radius: 12px; padding: 12px; background: var(--screen); border: 2px solid var(--line); display: grid; gap: 4px; }
+.split strong { font-family: var(--display); font-size: 1.1rem; }
+@media (max-width: 520px) { .split { grid-template-columns: 1fr; } }
+.footnote { font-size: 0.85rem; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* ---------- v3: três aparelhos lado a lado ---------- */
+.notice { max-width: 1500px; }
+.apres-bar { align-items: center; background: color-mix(in srgb, var(--plenario) 8%, transparent); border: 1px solid color-mix(in srgb, var(--plenario) 30%, transparent); border-radius: 10px; padding: 8px 12px; }
+.apres-bar strong { color: var(--plenario); }
+.mesa { width: 100%; max-width: 1500px; display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1100px) { .mesa { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-areas: "guia telao" "guia tablet"; align-items: start; }
+  .f-guia { grid-area: guia; } .f-telao { grid-area: telao; } .f-tablet { grid-area: tablet; } }
+.frame { display: grid; gap: 6px; min-width: 0; }
+.flabel { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; font-size: 0.82rem; color: var(--muted); }
+.flabel strong { font-family: var(--display); font-size: 1rem; color: var(--ink); }
+.monitor { background: var(--device); border-radius: 16px; padding: 10px; }
+.monitor .steps { flex-wrap: wrap; }
+.monitor .steps button { flex: 0 1 auto; padding: 7px 9px; }
+.monitor .screen { border-radius: 8px; min-height: 0; aspect-ratio: auto; height: min(1040px, 88vh); }
+@media (max-width: 1099px) { .monitor .screen { height: auto; max-height: none; } }
+.tabdev { background: var(--device); border-radius: 26px; padding: 14px; }
+.tabdev .tscreen { background: var(--screen); border-radius: 14px; overflow: hidden; display: grid; grid-template-rows: 1fr auto; min-height: 360px; }
+.tview { padding: 18px; display: grid; align-content: start; gap: 14px; min-width: 0; }
+.net { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 8px 14px; border-top: 1px solid var(--line); font-size: 0.85rem; color: var(--muted); }
+.net .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--plenario); display: inline-block; }
+.net.off .dot { background: var(--warn); }
+.net button { font: 700 0.8rem var(--body); border: 2px solid var(--line); background: transparent; color: var(--ink); border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+.simnote { font-size: 0.8rem; color: var(--muted); }
+
+/* Telão: tudo em unidades do próprio telão (cqw), para escalar como a projeção */
+.projetor { background: #0b0f0d; border-radius: 10px; padding: 8px; }
+.telao { aspect-ratio: 16 / 9; container-type: inline-size; overflow: hidden; border-radius: 4px; background: var(--screen); color: var(--ink); position: relative; }
+.tv { position: absolute; inset: 0; display: grid; grid-template-rows: auto 1fr; }
+.t-top { display: flex; justify-content: space-between; gap: 2cqw; padding: 1.2cqw 2.4cqw; background: var(--plenario); color: var(--plenario-ink); font: 700 1.5cqw/1.2 var(--body); letter-spacing: .04em; }
+.t-body { padding: 2.6cqw 3.4cqw; display: grid; align-content: center; gap: 2cqw; min-height: 0; overflow: hidden; }
+.t-h { font: 800 4.2cqw/1.1 var(--display); margin: 0; text-wrap: balance; }
+.t-sub { font-size: 2.1cqw; color: var(--muted); margin: 0; max-width: 60ch; }
+.t-big { font: 800 9cqw/1 var(--display); color: var(--plenario); font-variant-numeric: tabular-nums; }
+.t-big.low { color: var(--warn); }
+.t-full { position: absolute; inset: 0; }
+.t-full .panel .art { object-fit: cover; }
+:is(.telao, .mini-comic) .rec { font-size: 1.8cqw; }
+:is(.telao, .mini-comic) .balao { font-size: 1.95cqw; padding: .9cqw 1.2cqw; line-height: 1.22; }
+:is(.telao, .mini-comic) .balao .quem { font-size: 1.1cqw; }
+:is(.telao, .mini-comic) .loja-tag { font-size: 1.5cqw; }
+:is(.telao, .mini-comic) .prov { font-size: 1cqw; }
+.telao .opening .open-txt { font-size: 4cqw; }
+.t-q { background: var(--plenario); color: var(--plenario-ink); position: absolute; inset: 0; display: grid; align-content: center; gap: 2.4cqw; padding: 5cqw 7cqw; }
+.t-q .qtema { font-size: 1.8cqw; }
+.t-q .qtxt { font-size: 5cqw; }
+.t-q .qjust { font-size: 2.3cqw; max-width: none; }
+.t-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(11cqw, 1fr)); gap: 1.2cqw; }
+.t-g { border-radius: 1.4cqw; padding: 1.4cqw; display: grid; gap: .6cqw; justify-items: center; text-align: center; border: .3cqw solid var(--line); }
+.t-g.lia { background: var(--lia-soft); } .t-g.caio { background: var(--caio-soft); }
+.t-g strong { font: 800 3.6cqw/1 var(--display); }
+.t-g .tag { font-size: 1.2cqw; }
+.t-g .n { font-size: 1.5cqw; color: var(--muted); }
+.t-g .st { font: 700 1.5cqw/1.2 var(--body); color: var(--muted); white-space: nowrap; }
+.t-g.ok .st { color: var(--plenario); }
+.t-rule { border-radius: 2cqw; padding: 3cqw; display: grid; gap: 1.4cqw; }
+.t-rule.lia { background: var(--lia-soft); } .t-rule.caio { background: var(--caio-soft); }
+.t-rule .txt { font: 800 4cqw/1.2 var(--display); text-wrap: balance; }
+.t-rule .tag { font-size: 1.4cqw; justify-self: start; }
+.t-row { display: flex; align-items: center; gap: 3cqw; }
+.t-mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1cqw; }
+.t-mini div { border-radius: 1cqw; padding: 1cqw; font-size: 1.45cqw; line-height: 1.3; }
+.t-mini .lia { background: var(--lia-soft); } .t-mini .caio { background: var(--caio-soft); }
+.t-bar { height: 2.4cqw; border-radius: 99px; background: var(--soft); overflow: hidden; }
+.t-bar i { display: block; height: 100%; background: var(--plenario); border-radius: 99px; transition: width .4s; }
+.t-tally { display: grid; gap: .9cqw; }
+.t-tally .r { display: grid; grid-template-columns: minmax(0, 1fr) 6cqw; gap: 1.4cqw; align-items: center; font-size: 1.6cqw; }
+.t-tally .r .track { height: 1.6cqw; border-radius: 99px; background: var(--soft); overflow: hidden; margin-top: .4cqw; }
+.t-tally .r .track i { display: block; height: 100%; }
+.t-tally .r .track i.lia { background: var(--lia); } .t-tally .r .track i.caio { background: var(--caio); }
+.t-tally .r .n { font: 800 2.6cqw/1 var(--display); text-align: right; font-variant-numeric: tabular-nums; }
+.t-tally .r.win span { font-weight: 700; }
+.t-tally .r.win span::before { content: "Aprovada · "; color: var(--plenario); }
+.t-win { display: grid; grid-template-columns: repeat(var(--k, 1), minmax(0, 1fr)); gap: 1.4cqw; }
+.t-win .t-rule { padding: 1.8cqw 2.4cqw; gap: .8cqw; align-content: start; border: .35cqw solid var(--plenario); animation: winpop .6s cubic-bezier(.2,1.4,.4,1) both; }
+.t-win .t-rule:nth-child(2) { animation-delay: .25s; } .t-win .t-rule:nth-child(3) { animation-delay: .5s; }
+.t-win .lab { font: 800 1.5cqw/1 var(--display); color: var(--plenario); letter-spacing: .06em; text-transform: uppercase; }
+.t-win .txt { font-size: var(--fs, 3.6cqw); }
+.t-win .meta { font-size: 1.4cqw; color: var(--muted); }
+.t-win.lei .t-rule { padding: 1.2cqw 2cqw; } .t-win.lei .txt { font-size: var(--fs, 2.6cqw); }
+@keyframes winpop { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .t-win .t-rule { animation: none; } }
+.t-ap { display: grid; gap: 1.2cqw; }
+.t-tally.compact { gap: .45cqw; } .t-tally.compact .r { font-size: 1.2cqw; } .t-tally.compact .r .track { height: .8cqw; margin-top: .2cqw; } .t-tally.compact .r .n { font-size: 1.8cqw; }
+.t-ap .t-nos div { padding: .7cqw 1.2cqw; font-size: 1.2cqw; } .t-ap .t-nos b { font-size: 2.4cqw; }
+.t-nos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2cqw; }
+.t-nos div { border-radius: 1.2cqw; padding: 1.2cqw; font-size: 1.4cqw; }
+.t-nos b { display: block; font: 800 3.4cqw/1 var(--display); }
+.t-nos .lia { background: var(--lia-soft); } .t-nos .caio { background: var(--caio-soft); } .t-nos .all { background: var(--soft); }
+.t-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6cqw; }
+.t-cards div { border-radius: 1.6cqw; padding: 2cqw; background: var(--soft); font-size: 1.8cqw; display: grid; gap: .8cqw; align-content: start; }
+.t-cards .hl { background: var(--plenario); color: var(--plenario-ink); }
+.t-cards b { font: 800 2.6cqw/1.15 var(--display); }
+.gnote { background: color-mix(in srgb, var(--brass) 12%, var(--screen)); border-left: 5px solid var(--brass); border-radius: 10px; padding: 10px 14px; font-size: 0.92rem; display: grid; gap: 4px; }
+.t-banks { display: grid; gap: 1cqw; margin-left: auto; }
+.t-bank { display: flex; justify-content: space-between; align-items: baseline; gap: 2cqw; padding: 1cqw 1.6cqw; border-radius: 1.2cqw; font-size: 1.6cqw; border: .3cqw solid transparent; opacity: .6; min-width: 28cqw; }
+.t-bank b { font: 800 3.6cqw/1 var(--display); font-variant-numeric: tabular-nums; }
+.t-bank.lia { background: var(--lia-soft); color: var(--lia); } .t-bank.caio { background: var(--caio-soft); color: var(--caio); }
+.t-bank.now { opacity: 1; border-color: currentColor; }
+.t-missao { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6cqw; }
+.t-missao div { border-radius: 1.6cqw; padding: 1.6cqw 2cqw; font-size: 2cqw; line-height: 1.3; display: grid; gap: .6cqw; }
+.t-missao b { font: 800 2.6cqw/1.15 var(--display); }
+.t-missao .lia { background: var(--lia-soft); } .t-missao .lia b { color: var(--lia); }
+.t-missao .caio { background: var(--caio-soft); } .t-missao .caio b { color: var(--caio); }
+.cel { position: absolute; right: 2%; top: 4%; width: 36%; overflow: hidden; background: #ece5dd; color: #1c1710; border: 3px solid #1c1710; border-radius: 16px; font: 600 clamp(.8rem, 1.5vw, 1.15rem)/1.25 var(--body); box-shadow: 3px 3px 0 rgba(0,0,0,.3); animation: pop .5s .3s ease both; }
+.cel-top { display: flex; align-items: center; gap: .5em; background: #0b6b5d; color: #fff; padding: .45em .7em; }
+.cel-av { width: 1.9em; height: 1.9em; flex: none; border-radius: 50%; background: #f4b860; color: #1c1710; display: grid; place-items: center; font-weight: 800; }
+.cel-top b { display: block; font-size: .95em; } .cel-top small { display: block; font-size: .65em; font-weight: 500; opacity: .85; }
+.cel-body { display: grid; gap: .45em; padding: .6em; background-color: #ece5dd; background-image: radial-gradient(rgba(0,0,0,.05) 1px, transparent 1.5px); background-size: .9em .9em; }
+.msg { max-width: 88%; padding: .4em .6em .25em; border-radius: .7em; box-shadow: 0 1px 0 rgba(0,0,0,.18); }
+.msg.out { justify-self: end; background: #d9fdd3; border-top-right-radius: 0; }
+.msg.in { justify-self: start; background: #fff; border-top-left-radius: 0; animation: pop .5s 1.3s ease both; }
+.msg time { display: block; text-align: right; font-size: .62em; font-weight: 500; color: #5d6b66; margin-top: .15em; }
+:root { --h-rosa: #ff4f9a; --h-magenta: #c2185b; --h-laranja: #ff9f1c; --h-amarelo: #ffd23f; --h-turquesa: #2ec4b6; --h-lilas: #9b6bd6; --h-tinta: #1c1710; --h-papel: #fffdf2; }
+.titulo-card { background: var(--h-amarelo); overflow: hidden; display: grid; place-items: center; }
+.tc-burst { position: absolute; inset: 0; animation: burst 1s cubic-bezier(.2,.9,.3,1.15) both; }
+.tc-burst::before { content: ""; position: absolute; inset: -60%; background: repeating-conic-gradient(from 0deg, var(--h-rosa) 0 12deg, var(--h-laranja) 12deg 24deg, var(--h-amarelo) 24deg 36deg, var(--h-turquesa) 36deg 48deg, var(--h-lilas) 48deg 60deg); animation: spin 26s linear infinite; }
+.tc-rings { position: absolute; inset: -10%; background: repeating-radial-gradient(circle, transparent 0 5%, rgba(255,255,255,.28) 5% 8%); animation: pulse 3.2s ease-in-out infinite; }
+.titulo-card::after { content: ""; position: absolute; inset: 0; background: rgba(255,253,242,.38); opacity: 0; animation: calm 1.2s 2.2s ease both; }
+.tc-bars i { position: absolute; top: -20%; height: 140%; width: 7%; left: -25%; background: var(--h-magenta); border-left: 4px solid var(--h-tinta); border-right: 4px solid var(--h-tinta); transform: skewX(-18deg); animation: bar 1.5s .25s ease-in-out both; }
+.tc-bars i:nth-child(2) { width: 4%; animation-delay: .45s; } .tc-bars i:nth-child(3) { width: 10%; animation-delay: .65s; }
+.tc-wrap { position: relative; z-index: 2; max-width: 86%; text-align: center; }
+.tc-title { display: block; font: 900 clamp(2.2rem, 7vw, 5rem)/1 var(--display); text-transform: uppercase; letter-spacing: .02em; color: var(--h-papel); -webkit-text-stroke: .11em var(--h-tinta); paint-order: stroke fill; text-shadow: .07em .07em 0 var(--h-rosa), .14em .14em 0 var(--h-turquesa); animation: wob 2.6s 1.8s ease-in-out infinite; }
+.tc-title i { display: inline-block; font-style: normal; animation: hop .6s cubic-bezier(.3,1.6,.5,1) both; }
+.tc-sub { display: inline-block; margin-top: 1.3em; max-width: 92%; background: var(--h-papel); color: var(--h-tinta); border: 3px solid var(--h-tinta); box-shadow: 5px 5px 0 var(--h-tinta); padding: .6em 1em; font: 700 clamp(.9rem, 1.9vw, 1.5rem)/1.3 var(--body); transform: rotate(-1.5deg); animation: pop .6s 1.9s ease both; }
+:is(.telao, .mini-comic) .tc-title { font-size: 8.5cqw; } :is(.telao, .mini-comic) .tc-sub { font-size: 2.3cqw; }
+@keyframes spin { to { transform: rotate(360deg) } }
+@keyframes burst { from { transform: scale(0) rotate(-120deg); } to { transform: none; } }
+@keyframes pulse { 50% { transform: scale(1.14); } }
+@keyframes calm { to { opacity: 1; } }
+@keyframes bar { from { left: -25%; } to { left: 125%; } }
+@keyframes hop { from { opacity: 0; transform: translateY(-90%) rotate(-25deg) scale(.4); } to { opacity: 1; transform: none; } }
+@keyframes wob { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg) scale(1.03); } }
+@media (prefers-reduced-motion: reduce) { .titulo-card *, .titulo-card::after, .tc-burst::before { animation: none !important; } .titulo-card::after { opacity: 1; } .tc-bars { display: none; } }
+.ap { position: absolute; inset: 0; overflow: hidden; display: grid; grid-template-columns: 34% 1fr; align-items: center; gap: 4%; padding: 0 6%; }
+.ap::after { content: ""; position: absolute; inset: 0; background: rgba(255,253,242,.34); opacity: 0; animation: calm 1.2s 1.6s ease both; }
+.ap > :not(.tc-burst):not(.tc-rings):not(.tc-bars) { position: relative; z-index: 2; }
+.ap.caio .tc-burst::before { background: repeating-conic-gradient(from 0deg, var(--h-laranja) 0 12deg, var(--h-rosa) 12deg 24deg, var(--h-amarelo) 24deg 36deg); }
+.ap.lia .tc-burst::before { background: repeating-conic-gradient(from 0deg, var(--h-turquesa) 0 12deg, var(--h-lilas) 12deg 24deg, #8fe3f0 24deg 36deg); }
+.ap .tc-bars { position: absolute; inset: 0; }
+.ap .tc-bars i { background: var(--h-magenta); }
+.ap.lia .tc-bars i { background: var(--h-lilas); }
+.ap-foto .rosto, .ap-rosto .rosto { width: 100%; height: auto; aspect-ratio: 1; border: 1cqw solid var(--h-tinta); box-shadow: 1.4cqw 1.4cqw 0 var(--h-tinta); animation: burst .8s .2s cubic-bezier(.2,.9,.3,1.2) both, wob 3s 1.4s ease-in-out infinite; }
+.ap.caio .ap-foto .rosto { background: var(--h-amarelo); } .ap.lia .ap-foto .rosto { background: #8fe3f0; }
+.ap-foto, .ap-info { min-width: 0; }
+.ap-nome { font-size: 12cqw !important; text-align: left; }
+.ap-stks { display: flex; flex-wrap: wrap; gap: 1.2cqw 1.4cqw; margin-top: 2.4cqw; }
+.stk { display: inline-flex; align-items: center; gap: .6cqw; background: var(--h-papel); color: var(--h-tinta); border: .35cqw solid var(--h-tinta); box-shadow: .6cqw .6cqw 0 var(--h-tinta); border-radius: 1cqw; padding: .8cqw 1.3cqw; font: 800 2.3cqw/1.1 var(--body); animation: stk .55s cubic-bezier(.3,1.6,.5,1) both; }
+.stk em { font-style: normal; font-size: 1.25em; }
+@keyframes stk { from { opacity: 0; transform: scale(.2) rotate(-25deg); } to { opacity: 1; transform: none; } }
+.ap-fecho { grid-template-columns: 1fr; justify-items: center; align-content: center; gap: 2cqw; }
+.ap-cruza { display: flex; align-items: center; gap: 4cqw; }
+.ap-rosto { width: 18cqw; display: grid; justify-items: center; gap: 1cqw; }
+.ap-rosto b { font: 900 4cqw/1 var(--display); color: var(--h-papel); -webkit-text-stroke: .1em var(--h-tinta); paint-order: stroke fill; text-shadow: .08em .08em 0 var(--h-rosa); }
+.ap-rosto.lia .rosto { animation-delay: .5s, 1.6s; }
+.ap-q { font: 900 14cqw/1 var(--display); color: var(--h-amarelo); -webkit-text-stroke: .06em var(--h-tinta); paint-order: stroke fill; text-shadow: .05em .05em 0 var(--h-magenta); animation: hop .7s .9s cubic-bezier(.3,1.6,.5,1) both, pulse 1.6s 1.8s ease-in-out infinite; }
+.ap-rosto.rua { width: 24cqw; }
+.ap-rosto.caio .rosto { scale: -1 1; }
+.ap-rosto.rua .rosto { animation-delay: .35s, 1.5s; }
+.ap-rosto.rua b { font-size: 3.2cqw; text-shadow: .08em .08em 0 var(--h-turquesa); white-space: nowrap; }
+.ap-rua-wrap { position: relative; width: 100%; }
+.ap-rua-wrap .ap-q { position: absolute; right: -3cqw; top: -3cqw; font-size: 10cqw; }
+.ap-perg { margin: 0; max-width: 72cqw; text-align: center; background: var(--h-papel); border: .4cqw solid var(--h-tinta); box-shadow: .8cqw .8cqw 0 var(--h-tinta); padding: 1.2cqw 2cqw; font: 800 3.4cqw/1.2 var(--display); color: var(--h-tinta); text-wrap: balance; animation: pop .6s 1.5s ease both; }
+@media (prefers-reduced-motion: reduce) { .ap *, .ap::after, .ap .tc-burst::before { animation: none !important; } .ap::after { opacity: 1; } .ap .tc-bars { display: none; } }
+.chat-panel { background: #222; }
+.chat-panel .chat-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(5px) brightness(.55); transform: scale(1.08); animation: none; }
+.chat-bg.ph { background: #4a5a55; }
+.fone { position: absolute; left: 30%; top: 4%; bottom: 4%; width: 40%; display: flex; flex-direction: column; background: #ece5dd; border: .9cqw solid #111; border-radius: 3cqw; overflow: hidden; box-shadow: 0 1cqw 3cqw rgba(0,0,0,.5); font: 600 clamp(.75rem, 1.5vw, 1.15rem)/1.28 var(--body); color: #1c1710; animation: pop .5s .1s ease both; }
+:is(.telao, .mini-comic) .fone { font-size: 1.75cqw; }
+.fone-notch { height: 1.2em; background: #0b6b5d; }
+.fone .cel-body { flex: 1; align-content: start; }
+.fone .msg { animation: pop .5s ease both; }
+.falas, .gnote ul { margin: 0; padding-left: 18px; }
+li.fala.dita { opacity: .45; } li.fala.agora { font-weight: 700; } li.fala.agora::marker { content: '▶ '; color: var(--plenario); }
+.panel.revela .balao, .panel.revela .fone .msg { visibility: hidden; animation: none; }
+.panel.revela .balao.on, .panel.revela .fone .msg.on { visibility: visible; animation: pop .45s ease both; animation-delay: 0s !important; }
+.fone .msg.in { animation: pop .5s ease both; }
+.balao.cx::after { left: calc(var(--cx) - 9px); }
+.rec.dir { left: auto; right: 14px; }
+.balao.meio::after { left: calc(50% - 9px); }
+.balao.pensa { border-style: dashed; font-style: italic; }
+.balao.pensa::after { display: none; }
+.som { position: absolute; left: 40%; top: 30%; font: 800 clamp(2rem, 6vw, 4.5rem)/1 var(--display); color: #ffd400; -webkit-text-stroke: 3px #1c1710; transform: rotate(-8deg); animation: pop .3s ease both; }
+:is(.telao, .mini-comic) .cel { font-size: 1.6cqw; border-radius: 1.4cqw; }
+:is(.telao, .mini-comic) .som { font-size: 7cqw; }
+.t-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+.t-entrada { background: #14110d; }
+.ent-cena { position: absolute; inset: 0; overflow: hidden; transform-origin: 40% 55%; animation: kb 24s ease-out both; }
+.t-entrada .art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.figs { position: absolute; inset: 0; pointer-events: none; }
+.figs img { position: absolute; width: auto; transform: translate(-50%, -100%); will-change: left, top, height, opacity; }
+.t-entrada.com-img .t-titulo { left: auto; right: 4%; bottom: 7%; }
+.t-titulo { transition: opacity .6s, transform .6s; }
+.btn.big { font-size: 1.15rem; padding: 14px 28px; }
+.t-titulo.some { opacity: 0; transform: translateY(2cqw); }
+.leg { position: absolute; left: 0; right: 0; bottom: 6%; height: 34%; display: grid; place-items: center; pointer-events: none; z-index: 2000; }
+.leg::before { content: ""; position: absolute; inset: -10% 0 -20%; background: linear-gradient(transparent, rgba(28,23,16,.55) 35%, rgba(28,23,16,.7)); }
+.leg-l { grid-area: 1 / 1; position: relative; margin: 0; max-width: 84%; text-align: center; font: 400 4.6cqw/1.18 "Shrikhand", var(--display); text-wrap: balance; opacity: 0; animation-name: legSeg; animation-fill-mode: both; animation-timing-function: linear; }
+.lw { display: inline-block; -webkit-text-stroke: .32cqw var(--h-tinta); paint-order: stroke fill; text-shadow: .35cqw .35cqw 0 var(--h-tinta), .7cqw .7cqw 0 rgba(155,107,214,.75); opacity: 0; animation: lwIn .45s cubic-bezier(.2,1.6,.4,1) both, lwWob 2.6s ease-in-out infinite; }
+.lw.forte { font-size: 1.45em; animation: lwIn .5s cubic-bezier(.2,1.8,.4,1) both, lwWob 1.4s ease-in-out infinite; }
+@keyframes legSeg { 0% { opacity: 0 } 4% { opacity: 1 } 94% { opacity: 1 } 100% { opacity: 0 } }
+@keyframes lwIn { from { opacity: 0; transform: translateY(1.2cqw) scale(.4) rotate(-8deg) } to { opacity: 1; transform: none } }
+@keyframes lwWob { 0%, 100% { rotate: -2deg } 50% { rotate: 2deg } }
+@media (prefers-reduced-motion: reduce) { .lw, .lw.forte { animation: lwIn .01s both; } }
+@media (prefers-reduced-motion: reduce) { .ent-cena { animation: none; } .figs { display: none; } }
+/* ===== Revelação: motion graphic com as ondas do piso da Hercílio Luz ===== */
+:root { --p-turq: #4fc6c1; --p-turq2: #8edbd4; --p-azul: #3f6fd1; --p-amar: #f5d547; --p-rosa: #f3a3a0; --p-coral: #e8675f; --p-rosa2: #f8c9c3; --p-creme: #f4efe4; }
+.rvm { position: absolute; inset: 0; overflow: hidden; background: var(--p-creme); display: block; }
+.rvm canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.rv-beat { position: absolute; left: 0; right: 0; top: 7%; height: 54%; display: grid; place-items: center; opacity: 0; animation-name: rvBeat; animation-fill-mode: both; animation-timing-function: linear; z-index: 5; }
+@keyframes rvBeat { 0% { opacity: 0; transform: scale(.7) rotate(-4deg) } 6% { opacity: 1; transform: scale(1.06) rotate(1deg) } 10% { transform: none } 92% { opacity: 1; transform: none } 100% { opacity: 0; transform: scale(1.15) } }
+.rv-pop { opacity: 0; animation: lwIn .55s cubic-bezier(.2,1.7,.4,1) both, lwWob 2.4s ease-in-out infinite; }
+.rv-ic { display: flex; gap: 2.4cqw; }
+.rv-ic div { display: grid; justify-items: center; gap: .6cqw; background: var(--h-papel); border: .35cqw solid var(--h-tinta); border-radius: 50%; width: 14cqw; height: 14cqw; place-content: center; box-shadow: .5cqw .5cqw 0 var(--h-tinta); }
+.rv-ic i { font-style: normal; font-size: 5.4cqw; line-height: 1; }
+.rv-ic b { font: 400 1.7cqw/1 "Shrikhand", var(--display); color: var(--h-tinta); }
+.rv-beat > .rv-pop { max-width: 70%; }
+.rv-card { background: var(--h-papel); border: .45cqw solid var(--h-tinta); border-radius: 2cqw; padding: 2cqw 3cqw; box-shadow: .8cqw .8cqw 0 var(--h-tinta); display: grid; gap: 1cqw; rotate: -1.5deg; }
+.rv-card span { font: 400 1.7cqw/1 "Shrikhand", var(--display); color: var(--p-coral); letter-spacing: .04em; }
+.rv-card p { margin: 0; font: 800 3.2cqw/1.18 var(--display); color: var(--h-tinta); text-wrap: balance; }
+.rv-card small { font-size: 1.3cqw; color: #5b5346; }
+.rv-stamp { display: grid; justify-items: center; gap: .6cqw; padding: 2.2cqw 4cqw; border: .7cqw double var(--p-coral); border-radius: 1.6cqw; background: rgba(255,253,242,.92); color: var(--p-coral); rotate: -6deg; box-shadow: .6cqw .6cqw 0 var(--h-tinta); }
+.rv-stamp span { font: 800 1.8cqw/1 var(--display); letter-spacing: .18em; text-transform: uppercase; color: var(--h-tinta); }
+.rv-stamp b { font: 400 7cqw/1 "Shrikhand", var(--display); -webkit-text-stroke: .25cqw var(--h-tinta); paint-order: stroke fill; }
+.rv-stamp em { font: 800 2cqw/1 var(--display); font-style: normal; color: var(--h-tinta); }
+.rv-placa { display: grid; justify-items: center; }
+.rv-placa .disco { width: 17cqw; height: 17cqw; border-radius: 50%; background: var(--h-papel); border: 1.1cqw solid var(--p-coral); outline: .35cqw solid var(--h-tinta); display: grid; place-items: center; font: 400 10cqw/1 "Shrikhand", var(--display); color: var(--p-azul); -webkit-text-stroke: .25cqw var(--h-tinta); paint-order: stroke fill; animation: rvSwing 1.8s ease-in-out infinite; transform-origin: 50% 120%; }
+.rv-placa .poste { width: 1.4cqw; height: 13cqw; background: #8a8f94; border: .3cqw solid var(--h-tinta); border-top: 0; }
+.rv-placa .rua { margin-top: -1cqw; background: var(--p-azul); color: #fff; border: .35cqw solid var(--h-tinta); border-radius: .8cqw; padding: .6cqw 2cqw; font: 800 2cqw/1 var(--display); box-shadow: .4cqw .4cqw 0 var(--h-tinta); }
+@keyframes rvSwing { 0%, 100% { rotate: -7deg } 50% { rotate: 7deg } }
+.rv-quem { display: grid; grid-template-columns: 1fr 1fr; gap: 3cqw; width: 80%; }
+.rv-quem div { background: var(--h-papel); border: .45cqw solid var(--h-tinta); border-radius: 2cqw; padding: 2cqw; display: grid; gap: .8cqw; justify-items: center; text-align: center; box-shadow: .7cqw .7cqw 0 var(--h-tinta); }
+.rv-quem i { font-style: normal; font-size: 6cqw; line-height: 1; }
+.rv-quem b { font: 400 3.4cqw/1 "Shrikhand", var(--display); -webkit-text-stroke: .2cqw var(--h-tinta); paint-order: stroke fill; }
+.rv-quem .cam b { color: var(--p-turq); } .rv-quem .pref b { color: var(--p-amar); }
+.rv-quem span { font: 800 2cqw/1.2 var(--display); color: var(--h-tinta); }
+.rv-leg { bottom: 3%; height: 32%; }
+.rv-leg::before { background: radial-gradient(ellipse 60% 70% at 50% 60%, rgba(28,23,16,.5), transparent 75%); }
+.rv-leg .leg-l { font-size: 4cqw; }
+@media (prefers-reduced-motion: reduce) { .rv-pop, .rv-placa .disco { animation: lwIn .01s both; } }
+/* ===== Encerramento: a rua da abertura, agora com a placa da regra da turma ===== */
+.t-enc .ent-cena { animation: kbEnc 30s ease-out both; transform-origin: 70% 60%; }
+@keyframes kbEnc { from { transform: scale(1.12) } to { transform: scale(1) } }
+.enc-placa { position: absolute; left: 21%; bottom: 9%; width: 27%; display: grid; justify-items: center; z-index: 1500; transform-origin: 50% 100%; animation: encPlaca .9s cubic-bezier(.2,1.5,.4,1) .6s both; }
+.enc-placa .painel { width: 100%; background: #fff; border: .7cqw solid var(--p-azul); outline: .3cqw solid var(--h-tinta); border-radius: 1.2cqw; padding: 1.2cqw 1.4cqw; display: grid; gap: .6cqw; box-shadow: .6cqw .6cqw 0 rgba(28,23,16,.55); }
+.enc-placa .painel span { font: 800 1.1cqw/1 var(--display); letter-spacing: .12em; text-transform: uppercase; color: var(--p-coral); }
+.enc-placa .painel p { margin: 0; font: 800 1.7cqw/1.2 var(--display); color: var(--h-tinta); text-wrap: balance; }
+.enc-placa .painel small { font-size: 1cqw; color: #5b5346; }
+.enc-placa .poste { width: 1.3cqw; height: 14cqw; background: linear-gradient(90deg, #6f757a, #a9afb4, #6f757a); border: .25cqw solid var(--h-tinta); border-top: 0; }
+@keyframes encPlaca { from { opacity: 0; transform: translateX(-50%) translateY(-30%) rotate(-12deg) scale(.6) } to { opacity: 1; transform: translateX(-50%) } }
+.enc-placa { transform: translateX(-50%); }
+.enc-fim { position: absolute; right: 4%; bottom: 7%; text-align: right; justify-items: end; display: grid; gap: .5cqw; background: rgba(251,252,250,.94); color: #1b2620; padding: 1.8cqw 2.6cqw; border-radius: 1.6cqw; box-shadow: 0 .6cqw 2cqw rgba(0,0,0,.3); z-index: 1600; opacity: 0; animation: lwIn .7s cubic-bezier(.2,1.5,.4,1) both; max-width: 46%; }
+.enc-fim span { font: 700 1.5cqw/1 var(--body); letter-spacing: .14em; text-transform: uppercase; color: #b98a2e; }
+.enc-fim b { font: 400 4.6cqw/1 "Shrikhand", var(--display); color: var(--p-coral); -webkit-text-stroke: .2cqw var(--h-tinta); paint-order: stroke fill; }
+.enc-fim em { font: 800 1.9cqw/1.2 var(--display); font-style: normal; color: #1f6b4f; }
+.enc-fim small { font-size: 1.15cqw; color: #4c5a52; margin-top: .4cqw; }
+.enc-leg { bottom: 2%; height: 34%; }
+.enc-leg .leg-l { max-width: 70%; margin-left: 24%; font-size: 4.4cqw; }
+@media (prefers-reduced-motion: reduce) { .t-enc .ent-cena, .enc-placa, .enc-fim { animation: none; opacity: 1; } }
+/* ===== Chamada dos leitores ===== */
+.lt-mic { font-size: 16cqw; line-height: 1; filter: drop-shadow(.8cqw .8cqw 0 var(--h-tinta)); animation: rvSwing 1.6s ease-in-out infinite; }
+.lt-row { display: flex; gap: 2cqw; justify-content: center; }
+.lt-card { display: grid; justify-items: center; gap: .5cqw; width: 16cqw; padding: 1.6cqw 1cqw; border-radius: 2cqw; background: var(--h-papel); border: .4cqw solid var(--h-tinta); box-shadow: .6cqw .6cqw 0 var(--h-tinta); }
+.lt-card i { font-style: normal; font-size: 5cqw; line-height: 1; }
+.lt-card b { font: 400 3cqw/1 "Shrikhand", var(--display); -webkit-text-stroke: .15cqw var(--h-tinta); paint-order: stroke fill; }
+.lt-card.caio b { color: var(--p-coral); } .lt-card.lia b { color: var(--p-turq); }
+.lt-card span { font: 700 1.3cqw/1 var(--body); color: #5b5346; }
+.lt-row.estat .lt-card { box-shadow: .4cqw .4cqw 0 rgba(28,23,16,.35); }
+.lt-folha { width: 30cqw; background: #fff; border: .35cqw solid var(--h-tinta); border-radius: 1cqw; padding: 2cqw; display: grid; gap: 1cqw; box-shadow: .8cqw .8cqw 0 var(--h-tinta); rotate: 3deg; }
+.lt-folha span { font: 800 1.6cqw/1 var(--display); color: var(--h-tinta); border-bottom: .25cqw solid var(--h-tinta); padding-bottom: .6cqw; }
+.lt-folha p { margin: 0; height: 1.1cqw; background: #d9d4c8; border-radius: 99px; } .lt-folha p:nth-of-type(odd) { width: 80%; }
+.lt-folha p.eu { height: auto; width: auto; background: #e4e4e4; border-left: .6cqw solid var(--h-tinta); border-radius: .5cqw; padding: .5cqw .8cqw; font: 800 1.6cqw/1.2 var(--display); color: var(--h-tinta); }
+.lt-demo { position: relative; width: 52cqw; }
+.lt-ph { position: relative; overflow: hidden; background: radial-gradient(circle, rgba(28,23,16,.16) 22%, transparent 24%) 0 0 / 1.6cqw 1.6cqw, linear-gradient(160deg, var(--p-amar), var(--p-rosa2) 55%, var(--p-turq2)) !important; }
+.lt-pal { position: absolute; left: 50%; bottom: 0; width: 46%; height: 28%; translate: -50% 0; background: var(--p-coral); border: .35cqw solid var(--h-tinta); border-bottom: 0; border-radius: 1cqw 1cqw 0 0; }
+.lt-pal::before { content: ""; position: absolute; left: 50%; bottom: 100%; width: .7cqw; height: 9cqw; translate: -50% 0; background: var(--h-tinta); }
+.lt-pal::after { content: ""; position: absolute; left: 50%; bottom: calc(100% + 8.5cqw); width: 3.4cqw; height: 4.6cqw; translate: -50% 0; background: #9aa3a8; border: .35cqw solid var(--h-tinta); border-radius: 1.7cqw; }
+.lt-folha p.eu i { display: inline-block; width: 60%; height: 1cqw; background: #b9b3a6; border-radius: 99px; vertical-align: middle; }
+.lt-demo img, .lt-ph { width: 100%; aspect-ratio: 16 / 7; object-fit: cover; border: .45cqw solid var(--h-tinta); border-radius: 1cqw; box-shadow: .8cqw .8cqw 0 var(--h-tinta); background: #ddd; display: block; }
+.lt-balao { position: absolute; left: 6%; top: 8%; max-width: 40%; background: #fffdf7; border: .3cqw solid var(--h-tinta); border-radius: 2cqw; padding: 1cqw 1.4cqw; font: 700 1.8cqw/1.25 var(--body); color: var(--h-tinta); }
+.lt-on { position: absolute; right: -4cqw; bottom: -3cqw; font-size: 8cqw; line-height: 1; filter: drop-shadow(0 0 1.5cqw var(--p-amar)) drop-shadow(.5cqw .5cqw 0 var(--h-tinta)); }
+.lt-carimbo { position: absolute; top: 2%; left: 50%; translate: -50% 0; font: 400 3.4cqw/1 "Shrikhand", var(--display); color: var(--p-coral); border: .5cqw double var(--p-coral); background: rgba(255,253,242,.92); padding: .6cqw 2cqw; border-radius: 1cqw; rotate: -6deg; }
+.lt-checks { display: flex; gap: 8px; flex-wrap: wrap; }
+.rua-ph { position: absolute; inset: 0; background:
+  radial-gradient(ellipse 18% 9% at 30% 80%, #f4a7a0 60%, transparent 62%), radial-gradient(ellipse 14% 7% at 62% 88%, #ffd76a 60%, transparent 62%),
+  radial-gradient(ellipse 16% 8% at 48% 70%, #7fd3d8 60%, transparent 62%), radial-gradient(ellipse 12% 6% at 72% 72%, #8fbce8 60%, transparent 62%),
+  linear-gradient(180deg, #cfe6f2 0 38%, #f1e4cf 38% 58%, #e9d9c3 58%); }
+.rua-ph::before { content: ""; position: absolute; left: 4%; top: 20%; width: 26%; height: 40%; background: #f2a33a; border-radius: 6px; opacity: .8; }
+.rua-ph::after { content: ""; position: absolute; right: 6%; top: 14%; width: 22%; height: 50%; border: 1.6cqw solid #c2185b; border-bottom: 0; opacity: .75; }
+.t-titulo { position: absolute; left: 6%; bottom: 10%; display: grid; gap: .6cqw; background: rgba(251,252,250,.92); color: #1b2620; padding: 2cqw 3cqw; border-radius: 1.6cqw; box-shadow: 0 .6cqw 2cqw rgba(0,0,0,.25); }
+.t-titulo span { font: 700 1.8cqw/1 var(--body); letter-spacing: .14em; text-transform: uppercase; color: #b98a2e; }
+.t-titulo b { font: 800 6cqw/1 var(--display); color: #1f6b4f; }
+.pcards { display: flex; gap: 3cqw; justify-content: center; }
+.pcards.mini { justify-content: flex-start; gap: 2cqw; }
+.pcard { display: grid; justify-items: center; gap: .8cqw; text-align: center; padding: 1.6cqw 2.4cqw; border-radius: 2cqw; font-size: 1.6cqw; min-width: 24cqw; }
+.pcard.caio { background: var(--caio-soft); } .pcard.lia { background: var(--lia-soft); }
+.pcard b { font: 800 3.4cqw/1 var(--display); }
+.pcard.caio b { color: var(--caio); } .pcard.lia b { color: var(--lia); }
+.pcards.mini .pcard { min-width: 0; padding: 1cqw 1.6cqw; font-size: 1.2cqw; }
+.pcards.mini .pcard b { font-size: 2.4cqw; }
+.pcards.mini .rosto { width: 8cqw; height: 8cqw; }
+.rosto { width: 13cqw; height: 13cqw; border-radius: 50%; object-fit: cover; }
+.ph-rosto { display: grid; place-items: center; font: 800 2.4cqw/1 var(--display); color: #fff; border: .4cqw dashed rgba(255,255,255,.7); }
+.ph-rosto.caio { background: var(--caio); } .ph-rosto.lia { background: var(--lia); }
+.pcards.mini .ph-rosto { font-size: 1.6cqw; }
+.t-narr { font: 700 2.5cqw/1.35 var(--body); max-width: 70cqw; margin: 0 auto; text-align: center; text-wrap: balance; }
+.gnote b { font-size: 0.75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--brass); }
+.mini-comic { max-width: 520px; container-type: inline-size; }
+</style>
+
+<div class="page">
+  <div class="notice apres-bar"><strong>Modo apresentação</strong><span>Para o telão de verdade: abra o telão numa janela própria, leve-a ao monitor externo e deixe em tela cheia. Esta janela fica com a guia (e o som).</span><button class="btn" data-act="abrir-telao">📺 Abrir o telão em outra janela</button><span id="telao-aviso" class="helper"></span></div>
+  <div class="notice"><strong>Simulação 3</strong><span>Os três aparelhos lado a lado. Você comanda tudo pelo <b>monitor da guia</b>; o <b>telão</b> só mostra o que a turma deve ver; o <b>tablet</b> é a urna. Na versão real, o telão é a segunda tela do PC e o tablet manda os votos pela rede da Câmara. Não guarda nada; Recomeçar volta aos exemplos.</span></div>
+  <div class="mesa">
+    <section class="frame f-guia" aria-label="Monitor da guia">
+      <div class="flabel"><strong>Monitor da guia</strong><span>PC da Câmara · só a guia vê</span></div>
+      <div class="monitor"><div class="screen">
+        <nav class="steps" id="steps" aria-label="Etapas da atividade"></nav>
+        <main class="view" id="view"></main>
+      </div></div>
+    </section>
+    <section class="frame f-telao" aria-label="Telão">
+      <div class="flabel"><strong>Telão</strong><span>segunda tela do mesmo PC · a turma vê · sem botões</span></div>
+      <div class="projetor"><div class="telao" id="telao" aria-live="polite"></div></div>
+    </section>
+    <section class="frame f-tablet" aria-label="Tablet da urna">
+      <div class="flabel"><strong>Tablet · urna</strong><span>passa de mão em mão · manda os votos pela rede</span></div>
+      <div class="tabdev"><div class="tscreen"><div class="tview" id="tablet"></div><div id="net"></div></div></div>
+    </section>
+  </div>
+</div>
+
+<script type="module">
+
+// ---------------- Dados de exemplo e lógica pura ----------------
+const SAMPLE = [
+  { id: 'A', side: 'Lia',  size: 5, rule: 'Na Hercílio Luz, quem anda de moto ou patinete vai devagar, no máximo 10 km/h.' },
+  { id: 'B', side: 'Caio', size: 5, rule: 'Pintar no chão um caminho só para patinete e bicicleta.' },
+  { id: 'C', side: 'Lia',  size: 5, rule: 'Na rua toda, quem está a pé passa primeiro.' },
+  { id: 'D', side: 'Caio', size: 4, rule: 'Colocar placas dizendo quem pode passar e por onde.' },
+  { id: 'E', side: 'Lia',  size: 4, rule: 'Veículo com motor não pode entrar na rua.' },
+  { id: 'F', side: 'Caio', size: 5, rule: 'Quem dirige moto ou patinete precisa avisar com buzina ou campainha antes de passar perto.' },
+];
+// Preferência de cada grupo na votação de exemplo (índices de grupos, em ciclo).
+const PREF = { A: ['A','D','A','B','A'], B: ['A','A','B','D','A'], C: ['A','C','D','A','C'], D: ['A','D','A','C'], E: ['E','A','D','E'], F: ['A','C','F','A','D'] };
+
+// Mesma regra da função formGroups do repositório (src/domain/groups.ts):
+// menor número de grupos de até 5 (mínimo 2, um da Lia e um do Caio), tamanhos equilibrados, os maiores primeiro.
+/* Limite máximo da turma: 40 (pedido do Leao em 26/11; a turma de sexta, 27/11, tem 36 alunos). Antes era 31. */
+const MAX_ALUNOS = 40, MIN_ALUNOS = 4; // mínimo 4 (Leao, 26/11): sempre pelo menos 2 grupos, um de cada lado
+function formGroups(n) {
+  if (!Number.isInteger(n) || n < MIN_ALUNOS || n > MAX_ALUNOS) throw new RangeError(`Informe de ${MIN_ALUNOS} a ${MAX_ALUNOS} alunos.`);
+  const count = Math.max(2, Math.ceil(n / 5)), base = Math.floor(n / count), extra = n % count;
+  return Array.from({ length: count }, (_, i) => ({
+    id: String.fromCharCode(65 + i), size: base + (i < extra ? 1 : 0),
+    side: i % 2 === 0 ? 'Lia' : 'Caio', rule: '',
+  }));
+}
+
+function tally(groups, votes, x) {
+  const counts = groups.map(g => ({ id: g.id, side: g.side, rule: g.rule, n: votes.filter(v => v.rule === g.id).length }));
+  counts.sort((a, b) => b.n - a.n || a.id.localeCompare(b.id));
+  const cut = counts[Math.min(x, counts.length) - 1]?.n ?? 0;
+  const winners = new Set(counts.filter(c => c.n > 0 && c.n >= cut).map(c => c.id));
+  const sideOf = Object.fromEntries(groups.map(g => [g.id, g.side]));
+  const crossed = side => {
+    const mine = votes.filter(v => sideOf[v.group] === side);
+    const other = mine.filter(v => sideOf[v.rule] !== side).length;
+    return { total: mine.length, other, pct: mine.length ? Math.round(100 * other / mine.length) : 0 };
+  };
+  const outside = votes.filter(v => v.rule !== v.group).length;
+  return { counts, winners, total: votes.length, lia: crossed('Lia'), caio: crossed('Caio'),
+    outsidePct: votes.length ? Math.round(100 * outside / votes.length) : 0 };
+}
+
+// ---------------- Estado ----------------
+const STEPS = ['Abertura e cena', 'Grupos e regras', 'Tribuna', 'Consenso', 'Urna', 'Apuração', 'Revelação'];
+const S = {
+  step: 0,
+  groups: SAMPLE.map(g => ({ ...g })),
+  discussed: new Set(),
+  tribuna: { order: [] },
+  consenso: { left: 120, running: false, result: null },
+  tablets: 3, plan: null, disc: { left: 300, running: false },
+  urna: { votes: [], pending: [], phase: 'ready', chosenGroup: null, chosenRule: null, noOwn: false },
+  urnaOpen: false, revealed: false, wifi: true,
+  x: 2,
+  formed: false,
+  alunos: 28,
+  editing: null, draft: '',
+};
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// Nome que aparece na tela: L1, L2… para os grupos da Lia e C1, C2… para os do Caio.
+// Por dentro, cada grupo continua com uma letra fixa (os votos usam a letra).
+function nm(id) {
+  const g = S.groups.find(x => x.id === id); if (!g) return id;
+  const k = S.groups.filter(x => x.side === g.side).indexOf(g) + 1;
+  return (g.side === 'Lia' ? 'L' : 'C') + k;
+}
+const sideClass = s => s === 'Lia' ? 'lia' : 'caio';
+const totalStudents = () => S.groups.reduce((a, g) => a + g.size, 0);
+function buildQueue() {
+  const q = [];
+  const max = Math.max(...S.groups.map(g => g.size));
+  for (let i = 0; i < max; i++) for (const g of S.groups) if (i < g.size) q.push(g.id);
+  return q;
+}
+
+// ---------------- Timers ----------------
+let tick = null;
+function stopTick() { if (tick) clearInterval(tick); tick = null; }
+function runTimer(obj, onEnd) {
+  stopTick();
+  const end = Date.now() + obj.left * 1000;
+  obj.running = true;
+  tick = setInterval(() => {
+    obj.left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+    if (obj.left === 0) { obj.running = false; stopTick(); onEnd?.(); }
+    render();
+  }, 250);
+}
+const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+// Controles de cronômetro da guia: começar/pausar, encerrar e voltar ao início.
+const TIMERS = { pausa: () => [pausa, PAUSA_S], disc: () => [S.disc, S.plan?.disc ?? 300] };
+function timerBtns(k, startLabel) {
+  const [o, full] = TIMERS[k]();
+  const main = o.running
+    ? `<button class="btn" data-act="t-pause" data-t="${k}">Pausar</button>`
+    : `<button class="btn" data-act="t-start" data-t="${k}" ${o.left === 0 ? 'disabled' : ''}>${o.left < full && o.left > 0 ? 'Retomar' : startLabel}</button>`;
+  return `<div class="tbtns">${main}
+    <button class="btn ghost" data-act="t-end" data-t="${k}" ${o.left === 0 ? 'disabled' : ''}>Encerrar</button>
+    <button class="btn ghost" data-act="t-reset" data-t="${k}" ${o.left === full && !o.running ? 'disabled' : ''}>Voltar ao início</button></div>`;
+}
+
+// ---------------- Cena em quadrinhos ----------------
+// Para trocar um quadro provisório pelo definitivo, basta substituir o arquivo
+// com o mesmo nome na pasta "quadros/". Se p1.jpg ou p2.jpg não existirem,
+// aparece um marcador com a descrição do quadro.
+// Balões: x e y em % do quadro (canto superior esquerdo do balão); cauda 'dir' põe o bico à direita.
+// Os balões aparecem na ordem da lista, um depois do outro.
+const QUADROS = [
+  { id: '01', src: 'quadros/q01.jpg', audio: 'audio/meio-dia.mp3', alt: 'Caio e o amigo Du caminham até a moto na frente da escola',
+    recordatorio: 'Meio-dia, na saída da escola.', recDir: true,
+    baloes: [{ quem: 'Du', texto: 'Caio, me dá uma carona?', x: 9, y: 12, w: 17, cx: 80 },
+      { quem: 'Caio', texto: 'Só se for agora, Du!', x: 30, y: 14, w: 17, cx: 40 }] },
+  { id: '02', src: 'quadros/q02.jpg', alt: 'Caio e o Du saem de moto, sem capacete',
+    baloes: [{ quem: 'Du', texto: 'Melhor nota e gol da vitória no mesmo dia… tá impossível, hein!', x: 72, y: 4, w: 22, cx: 8 },
+      { quem: 'Caio', texto: '(rindo) E o dia nem acabou!', x: 22, y: 4, w: 18, cx: 88 }] },
+  { id: 'E', rotulo: 'Transição · Enquanto isso…', tipo: 'titulo', audio: 'audio/enquanto-isso.mp3', alt: 'Cartão de transição: Enquanto isso…',
+    titulo: 'Enquanto isso…', recordatorio: 'Enquanto isso, com os neurônios a mil, Lia caminha no meio da Rua Hercílio Luz com seu companheiro inseparável nas mãos: o celular!',
+    sub: 'Com os neurônios a mil, Lia caminha no meio da Rua Hercílio Luz com seu companheiro inseparável nas mãos: o celular!' },
+  { id: 'C', rotulo: 'Conversa no celular da Lia', tipo: 'chat', audio: 'audio/bruna-online.mp3', src: 'quadros/q03.jpg', alt: 'A tela do celular da Lia: conversa com a Bruna',
+    chat: { com: 'Bruna', msgs: [
+      { de: 'Bruna', t: 'Já tá tudo pronto pra festa surpresa da sua mãe hoje à noite?', h: '12:05' },
+      { de: 'Lia', t: 'Quase! Ainda falta a vela de número e o papel de presente.', h: '12:06' },
+      { de: 'Bruna', t: 'Você não tá na Hercílio agora? Passa na Loja Chen!', h: '12:06' },
+      { de: 'Lia', t: 'Tô chegando na frente dela agora! Vou lá!', h: '12:07' }] } },
+  { id: '04', src: 'quadros/q04.jpg', loja: true, alt: 'A moto se aproxima por trás da Lia, perto da Loja Chen',
+    baloes: [{ quem: 'Du', texto: 'Sábado tem revanche, você vai?', x: 35, y: 10, w: 17, cx: 30 },
+      { quem: 'Caio', texto: 'Claro! Vou fazer mais dois!', x: 10, y: 6, w: 20, cx: 88 },
+      { quem: 'Lia (pensando)', texto: 'Ali está a Loja Chen!', x: 54, y: 12, w: 17, pensa: true }] },
+  { id: '05', src: 'quadros/q05.jpg', loja: true, alt: 'Lia vira de repente em direção à Loja Chen e cruza o caminho da moto' },
+  { id: '06', src: 'quadros/q06.jpg', loja: true, alt: 'O esbarrão: Lia bate na lateral da moto', som: 'TOC!' },
+];
+const imgState = {};
+for (const q of QUADROS) { if (!q.src) continue;
+  const im = new Image();
+  im.onload = () => { imgState[q.src] = 'ok'; if (S.step === 0) render(); };
+  im.onerror = () => { imgState[q.src] = 'erro'; if (S.step === 0) render(); };
+  im.src = q.src;
+}
+const QUESTIONS = [
+  { tema: 'Distração', t: 'Em que Lia e Caio estavam pensando antes de tudo acontecer?' },
+  { tema: 'Distração', t: 'O que cada um deixou de perceber no caminho?' },
+  { tema: 'Distração', t: 'Quem anda a pé pode mudar de direção de repente sem olhar antes?', j: true },
+  { tema: 'Autoconfiança', t: 'A velocidade em que o Caio estava andando teve alguma consequência no incidente?', j: true },
+  { tema: 'Autoconfiança', t: 'Você já fez uma coisa tantas vezes que achou que não precisava mais prestar atenção?', j: true },
+  { tema: 'Terra de ninguém', t: 'Quem pode passar pela Hercílio Luz: pedestre, bicicleta, moto? Como vocês sabem?' },
+  { tema: 'Terra de ninguém', t: 'Se fosse a primeira vez de vocês ali, como iam saber por onde andar e em que velocidade?' },
+  { tema: 'Para fechar', t: 'O que poderia ter sido diferente, e para quem?' },
+];
+const comic = { i: 0, paused: false, done: false, qi: 0 };
+
+// ---------------- Abertura (formato de 24/11) ----------------
+// entrada → apresentação (vídeo 1) → pausa de 2 min em duplas → cena (vídeo 2) → retomada → perguntas.
+// Os vídeos entram depois: basta colocar os arquivos com estes nomes na pasta "videos/".
+// Enquanto não existirem, a apresentação usa cartões com o texto do narrador e a cena usa os quadrinhos.
+const VIDEOS = { apres: 'videos/apresentacao.mp4', cena: 'videos/cena.mp4' };
+const vidState = {};
+for (const [k, src] of Object.entries(VIDEOS)) {
+  const v = document.createElement('video'); v.preload = 'metadata'; v.muted = true;
+  v.onloadedmetadata = () => { vidState[k] = 'ok'; render(); };
+  v.onerror = () => { vidState[k] = 'erro'; render(); };
+  v.src = src;
+}
+const RUA = 'quadros/rua-vazia.jpg', ROSTO = { Caio: 'quadros/rosto-caio.png', Lia: 'quadros/rosto-lia.png' };
+for (const src of [RUA, ROSTO.Caio, ROSTO.Lia]) { const im = new Image(); im.onload = () => { imgState[src] = 'ok'; render(); }; im.onerror = () => { imgState[src] = 'erro'; render(); }; im.src = src; }
+const FALA_GUIA = 'Hoje, nesta sala onde os vereadores decidem as regras da cidade, quem vai decidir são vocês. Mas primeiro, conheçam duas pessoas:';
+const NARRADOR = [
+  { quem: 'Caio', t: 'Este é o Caio. Dezesseis anos, segundo ano do ensino médio. Hoje tirou a melhor nota da turma na prova de matemática e fez o gol da vitória no futsal da sala. Ele sai da escola com a cabeça nas nuvens, sentindo que hoje nada pode dar errado!' },
+  { quem: 'Lia', t: 'Esta é a Lia. Vinte e dois anos, estagiária de dia e estudante de Psicologia à noite. Hoje recebeu o primeiro elogio da chefe no estágio, e à noite a mãe dela vai ganhar uma festa surpresa de aniversário, organizada por ela. Ela sai para o almoço feliz da vida, com mil coisas na cabeça e o relógio correndo.' },
+  { quem: 'ambos', t: 'Hoje, os dois vão passar pela Rua Hercílio Luz. Como os caminhos do Caio e da Lia vão se cruzar?' },
+];
+// Figurinhas da apresentação: cada uma aparece quando o narrador chega na palavra "a".
+const FIGURINHAS = {
+  Caio: [{ t: '16 anos', a: 'Dezesseis' }, { e: '🎒', t: '2º ano do ensino médio', a: 'segundo ano' }, { e: '📝', t: 'Nota 10 em matemática', a: 'melhor nota' },
+    { e: '⚽', t: 'Gol da vitória no futsal!', a: 'gol da vitória' }, { e: '☁️', t: 'Cabeça nas nuvens', a: 'cabeça nas nuvens' }],
+  Lia: [{ t: '22 anos', a: 'Vinte e dois' }, { e: '💼', t: 'Estagiária de dia', a: 'estagiária' }, { e: '📚', t: 'Psicologia à noite', a: 'Psicologia' },
+    { e: '⭐', t: 'Elogio da chefe', a: 'elogio' }, { e: '🎂', t: 'Festa surpresa da mãe', a: 'festa surpresa' }, { e: '⏰', t: 'Mil coisas na cabeça', a: 'mil coisas' }],
+};
+// Locução (Google Labs): basta pôr os arquivos com estes nomes na pasta "audio/".
+const AUDIO = { entrada: 'audio/narracao-entrada.mp3', Caio: 'audio/narracao-caio.mp3', Lia: 'audio/narracao-lia.mp3', ambos: 'audio/narracao-fecho.mp3', revelacao: 'audio/revelacao.mp3', encerramento: 'audio/encerramento.mp3', leitores: 'audio/leitores.mp3' };
+const audState = {}, audDur = {};
+for (const [k, src] of Object.entries(AUDIO)) {
+  const a = new Audio(); a.preload = 'metadata';
+  a.onloadedmetadata = () => { audState[k] = 'ok'; audDur[k] = a.duration; render(); };
+  a.onerror = () => { audState[k] = 'erro'; render(); };
+  a.src = src;
+}
+let narrEl = null;
+/* Locução de abertura: legendas sincronizadas pelas pausas do áudio (0,27–5,04 s · 5,33–7,53 s · 8,12–10,52 s). */
+const LEGENDA = [
+  { a: 0.27, b: 5.04, t: 'Hoje, nesta sala onde os vereadores decidem as regras da cidade,' },
+  { a: 5.33, b: 7.53, t: 'quem vai decidir são vocês.', forte: 'vocês.' },
+  { a: 8.12, b: 10.52, t: 'Mas primeiro, conheçam duas pessoas:' } ];
+const ent = { playing: false, run: 0, fim: false };
+let entTimer = null;
+function stopNarr() { if (narrEl) { narrEl.pause(); narrEl = null; } clearTimeout(entTimer); ent.playing = false; }
+function playEntrada() {
+  stopNarr(); ent.run++; ent.playing = true; ent.fim = false;
+  if (audState.entrada === 'ok') { narrEl = new Audio(AUDIO.entrada); narrEl.play().catch(() => {}); }
+  const total = (audDur.entrada || 10.9) * 1000;
+  entTimer = setTimeout(() => { ent.playing = false; ent.fim = true; narrEl = null; render(); }, total + 700);
+  render();
+}
+function legendaHTML() {
+  const cores = ['var(--h-rosa)', 'var(--h-amarelo)', 'var(--h-turquesa)', 'var(--h-laranja)', 'var(--h-lilas)'];
+  let ci = 0;
+  return `<div class="leg" data-run="${ent.run}">` + LEGENDA.map((L, i) => {
+    const prox = LEGENDA[i + 1], fimSeg = prox ? prox.a - 0.05 : L.b + 1.2, dur = fimSeg - L.a;
+    const ws = L.t.split(' '), tot = ws.reduce((n, w) => n + w.length + 1, 0);
+    let acc = 0;
+    const spans = ws.map(w => { const d = L.a + (acc / tot) * (L.b - L.a) * 0.92; acc += w.length + 1;
+      return `<span class="lw${w === L.forte ? ' forte' : ''}" style="animation-delay:${d.toFixed(2)}s;color:${cores[ci++ % cores.length]}">${esc(w)}</span>`; }).join(' ');
+    return `<p class="leg-l" style="animation-delay:${L.a.toFixed(2)}s;animation-duration:${dur.toFixed(2)}s">${spans}</p>`;
+  }).join('') + '</div>';
+}
+function playNarr() { stopNarr(); ab.anim = (ab.anim || 0) + 1; const q = NARRADOR[ab.k].quem; if (audState[q] === 'ok') { narrEl = new Audio(AUDIO[q]); narrEl.play().catch(() => {}); } }
+function narrDur(n) { return audDur[n.quem] || n.t.split(/\s+/).length / 2.6; }
+function apresHTML(n) {
+  const k = ab.anim || 0;
+  if (n.quem === 'ambos') return `<div class="ap ap-fecho" data-anim="${k}"><div class="tc-burst"></div><div class="tc-rings"></div>
+    <div class="ap-cruza"><div class="ap-rosto caio">${rosto('Caio')}<b>Caio</b></div><div class="ap-rosto rua"><div class="ap-rua-wrap"><img class="rosto" src="quadros/rua-circulo.jpg" alt="Rua Hercílio Luz com o piso colorido"><span class="ap-q">?</span></div><b>Rua Hercílio Luz</b></div><div class="ap-rosto lia">${rosto('Lia')}<b>Lia</b></div></div>
+    <p class="ap-perg" style="animation-delay:${audState.ambos === 'ok' ? 4.3 : 1.5}s">Como os caminhos do Caio e da Lia vão se cruzar?</p></div>`;
+  const dur = narrDur(n), L = n.t.length;
+  const letras = [...n.quem].map((c, i) => `<i style="animation-delay:${(0.5 + i * 0.09).toFixed(2)}s">${esc(c)}</i>`).join('');
+  const figs = FIGURINHAS[n.quem].map((f, i) => { const pos = Math.max(0, n.t.indexOf(f.a)) / L;
+    return `<span class="stk" style="animation-delay:${((audState[n.quem] === 'ok' ? 0.3 : 0.9) + pos * dur).toFixed(2)}s;rotate:${i % 2 ? 2.5 : -2.5}deg">${f.e ? `<em>${f.e}</em>` : ''}${esc(f.t)}</span>`; }).join('');
+  return `<div class="ap ${n.quem === 'Lia' ? 'lia' : 'caio'}" data-anim="${k}"><div class="tc-burst"></div><div class="tc-rings"></div><div class="tc-bars"><i></i><i></i><i></i></div>
+    <div class="ap-foto">${rosto(n.quem)}</div>
+    <div class="ap-info"><b class="tc-title ap-nome">${letras}</b><div class="ap-stks">${figs}</div></div></div>`;
+}
+const PERGUNTA_PAUSA = 'Como os caminhos do Caio e da Lia vão se cruzar hoje?';
+const PAUSA_S = 120;
+const ab = { phase: 'entrada', k: 0, palpites: '', vidFim: false, anim: 0 };
+const pausa = { left: PAUSA_S, running: false };
+function pausaFase(left) { const e = PAUSA_S - left; return e < 20 ? 'Pense sozinho' : e < 80 ? 'Conversem e anotem o palpite no papel' : 'Duplas leem o palpite'; }
+function telaoVideo() { return TDOC().querySelector('#telao video'); }
+function abGo(phase) { leitStop(); stopNarr(); ab.phase = phase; ab.k = 0; ab.vidFim = false; if (phase === 'apres') setTimeout(playNarr, 0); if (phase === 'cena') { comic.i = 0; comic.b = 0; comic.done = false; setTimeout(() => { playQuadro(); render(); }, 0); } stopTick(); pausa.running = false; render(); }
+function rosto(quem, cls = '') {
+  const src = ROSTO[quem];
+  return imgState[src] === 'ok' ? `<img class="rosto ${cls}" src="${src}" alt="${quem}">` : `<div class="rosto ph-rosto ${quem === 'Lia' ? 'lia' : 'caio'} ${cls}" role="img" aria-label="${quem}"><span>${quem}</span></div>`;
+}
+function cardPersonagem(quem) {
+  const info = quem === 'Caio' ? ['16 anos', '2º ano do ensino médio'] : ['22 anos', 'estagiária e estudante de Psicologia'];
+  return `<div class="pcard ${quem === 'Lia' ? 'lia' : 'caio'}">${rosto(quem)}<b>${quem}</b><span>${info[0]} · ${info[1]}</span></div>`;
+}
+
+/* Locução por quadro: o quadro com campo audio toca a gravação ao entrar. */
+const qAud = {};
+for (const q of QUADROS) if (q.audio) { const a = new Audio(); a.preload = 'metadata'; a.onloadedmetadata = () => { qAud[q.audio] = a.duration; render(); }; a.onerror = () => { qAud[q.audio] = 'erro'; render(); }; a.src = q.audio; }
+function playQuadro() {
+  stopNarr(); comic.r = (comic.r || 0) + 1;
+  const q = QUADROS[comic.i];
+  if (q && q.audio && typeof qAud[q.audio] === 'number') { narrEl = new Audio(q.audio); narrEl.play().catch(() => {}); }
+}
+function comicNext() {
+  comic.b = 0;
+  if (comic.i < QUADROS.length - 1) { comic.i++; playQuadro(); } else abGo('retomada');
+  render();
+}
+function comicBack() {
+  if (comic.b > 0) { comic.b--; return render(); }
+  if (comic.i > 0) { comic.i--; playQuadro(); } else abGo('pausa');
+  render();
+}
+function panelHTML(q) {
+  if (q.tipo === 'titulo') {
+    const letras = [...q.titulo].map((c, k) => `<i style="animation-delay:${(0.4 + k * 0.07).toFixed(2)}s">${c === ' ' ? '&nbsp;' : esc(c)}</i>`).join('');
+    return `<div class="panel titulo-card" data-k="${q.id}" data-r="${comic.r || 0}" role="img" aria-label="${esc(q.alt)}"><div class="tc-burst"></div><div class="tc-rings"></div><div class="tc-bars"><i></i><i></i><i></i></div>
+      <div class="tc-wrap"><b class="tc-title">${letras}</b><span class="tc-sub">${esc(q.sub)}</span></div></div>`;
+  }
+  if (q.tipo === 'chat') {
+    const bg = imgState[q.src] === 'ok' ? `<img class="art chat-bg" src="${q.src}" alt="">` : '<div class="chat-bg ph"></div>';
+    const msgs = q.chat.msgs.map((m, k) => `<div class="msg ${m.de === 'Lia' ? 'out' : 'in'}" style="animation-delay:${0.6 + k * 1.6}s">${esc(m.t)}<time>${m.h}${m.de === 'Lia' ? ' ✓✓' : ''}</time></div>`).join('');
+    return `<div class="panel chat-panel revela" data-k="${q.id}">${bg}<div class="fone" role="img" aria-label="${esc(q.alt)}"><div class="fone-notch"></div>
+      <div class="cel-top"><span class="cel-av">${esc(q.chat.com[0])}</span><span><b>${esc(q.chat.com)}</b><small>online</small></span></div>
+      <div class="cel-body">${msgs}</div></div></div>`;
+  }
+  const st = imgState[q.src];
+  const art = st === 'erro'
+    ? `<div class="ph" role="img" aria-label="${esc(q.alt)}"><span class="ph-id">Quadro ${q.id} · desenho a caminho</span><span>${esc(q.descricao || q.alt)}</span></div>`
+    : `<img class="art" src="${q.src}" alt="${esc(q.alt)}">`;
+  const rec = q.recordatorio ? `<div class="rec${q.recDir ? ' dir' : ''}">${esc(q.recordatorio)}</div>` : '';
+  const bal = (q.baloes || []).map((b, k) => `<div class="balao ${b.cauda === 'dir' ? 'dir' : b.cauda === 'meio' ? 'meio' : ''} ${b.cx != null ? 'cx' : ''} ${b.pensa ? 'pensa' : ''}" style="left:${b.x}%;top:${b.y}%;${b.w ? `max-width:${b.w}%;width:max-content;` : ''}${b.cx != null ? `--cx:${b.cx}%;` : ''}animation-delay:${0.5 + k * 1.1}s"><span class="quem">${esc(b.quem)}</span>${esc(b.texto)}</div>`).join('');
+  const loja = q.loja && st !== 'erro' ? `<div class="loja-tag"${q.recordatorio ? ' style="top:27%"' : ''}>◀ Loja Chen</div>` : '';
+  const C = q.celular;
+  const cel = C ? `<div class="cel" aria-label="Conversa no celular da Lia com a ${esc(C.de)}"><div class="cel-top"><span class="cel-av">${esc(C.de[0])}</span><span><b>${esc(C.de)}</b><small>online</small></span></div>
+    <div class="cel-body">${C.antes ? `<div class="msg out">${esc(C.antes.t)}<time>${C.antes.h} ✓✓</time></div>` : ''}<div class="msg in">${esc(C.texto)}<time>${C.h || ''}</time></div></div></div>` : '';
+  const som = q.som ? `<div class="som">${esc(q.som)}</div>` : '';
+  const prov = st === 'erro' ? '' : `<span class="prov">${/^P/.test(q.id) ? 'Quadro novo' : q.loja ? 'Provisório · storyboard Rev. 8 · o letreiro ainda diz Prontex; a etiqueta marca a Loja Chen' : 'Provisório · storyboard Rev. 8'}</span>`;
+  return `<div class="panel${q.baloes ? ' revela' : ''}" data-k="${q.id}">${art}${loja}${rec}${cel}${bal}${som}${prov}</div>`;
+}
+
+// =====================================================================
+// v3: cada aparelho tem a sua visão do mesmo estado.
+//   Guia   = monitor do PC (comanda)      → G_*
+//   Telão  = 2ª tela do PC (só mostra)    → T_*
+//   Urna   = tablet na rede da Câmara     → U_*
+// Na versão real, o telão é outra janela do mesmo PC e recebe o estado por
+// mensagem; o tablet manda cada voto pela rede. Aqui os três estão na mesma
+// página, mas cada um só desenha o que lhe cabe.
+// =====================================================================
+
+// ---------------- Guia: etapa 1 ----------------
+function G_perguntas() {
+  const k = comic.qi, q = QUESTIONS[k], last = k === QUESTIONS.length - 1, nx = QUESTIONS[k + 1];
+  S.discussed.add(k);
+  const dots = QUESTIONS.map((x, j) => `<button class="qdot ${j === k ? 'now' : S.discussed.has(j) ? 'seen' : ''}" data-qi="${j}" aria-label="Pergunta ${j + 1}: ${esc(x.tema)}" title="${esc(x.tema)}"></button>`).join('');
+  return `
+    <div class="head"><div class="eyebrow">Etapa 1 · Por que aconteceu?</div>
+      <h1>Pergunta ${k + 1} de ${QUESTIONS.length}</h1></div>
+    <div class="gnote"><b>${esc(q.tema)} · no telão agora</b><span>${esc(q.t)}${q.j ? ' Justifique sua resposta.' : ''}</span></div>
+    ${nx ? `<p class="sum">Próxima: ${esc(nx.t)}</p>` : `<p class="sum">Esta é a última pergunta.</p>`}
+    <div class="row">
+      <button class="btn ghost" data-act="q-prev">${k === 0 ? 'Rever o fim da história' : 'Voltar'}</button>
+      <div class="qdots">${dots}</div><span class="spacer"></span>
+      ${last ? `<button class="btn" data-go="1">Ir para os grupos</button>` : `<button class="btn" data-act="q-next">Próxima</button>`}
+    </div>`;
+}
+function G_videoCtl(nome, prox, proxTxt) {
+  return `<div class="gnote"><b>Vídeo ${nome === 'apres' ? '1 · apresentação' : '2 · cena'} no telão</b><span>${ab.vidFim ? 'O vídeo terminou e ficou congelado no último quadro.' : 'Toque em "Tocar" quando a turma estiver olhando para o telão.'}</span></div>
+    <div class="row"><button class="btn ghost" data-act="vid-play">Tocar</button><button class="btn ghost" data-act="vid-pause">Pausar</button><button class="btn ghost" data-act="vid-restart">Do início</button><span class="spacer"></span>
+      <button class="btn" data-act="${prox}">${proxTxt}</button></div>`;
+}
+function G_cena() {
+  if (comic.done) return G_perguntas();
+  const P = ab.phase;
+  if (P === 'entrada') return `
+    <div class="head"><div class="eyebrow">Abertura · 1 de 6 · Tela de entrada</div><h1>Rua Hercílio Luz no telão</h1></div>
+    ${audState.entrada === 'ok'
+      ? `<p class="lead">${ent.playing ? 'Tocando a locução de abertura, com legendas no telão. Ao terminar, o título volta ao telão e a tela fica parada até você avançar.' : ent.fim ? 'Locução concluída. Quando a turma estiver pronta, avance para a apresentação dos personagens.' : 'Quando a turma estiver sentada, toque em <b>Iniciar atividade</b>. A locução (11 s) abre a atividade com legendas no telão.'}</p>
+        <div class="gnote"><b>Texto da locução</b><span>"${esc(FALA_GUIA)}"</span></div>
+        <div class="row">${ent.playing ? '<button class="btn ghost" data-act="ent-stop">Parar</button>' : ''}<span class="spacer"></span>${ent.playing ? '<button class="btn ghost" data-act="ab-apres">Pular para a apresentação</button>' : ent.fim ? '<button class="btn ghost" data-act="ent-play">Tocar de novo</button><button class="btn big" data-act="ab-apres">Apresentar os personagens →</button>' : '<button class="btn big" data-act="ent-play">▶ Iniciar atividade</button>'}</div>`
+      : `<div class="gnote"><b>Fale ao vivo (~30 s)</b><span>"${esc(FALA_GUIA)}"</span></div>
+        <div class="row"><span class="spacer"></span><button class="btn" data-act="ab-apres">Começar</button></div>`}`;
+  if (P === 'apres') {
+    const temVideo = vidState.apres === 'ok';
+    if (temVideo) return `
+      <div class="head"><div class="eyebrow">Abertura · 2 de 6 · Apresentação dos personagens</div><h1>Vídeo com narrador (~32 s)</h1></div>
+      ${G_videoCtl('apres', 'ab-pausa', 'Abrir a pausa')}`;
+    const n = NARRADOR[ab.k], last = ab.k === NARRADOR.length - 1;
+    return `
+      <div class="head"><div class="eyebrow">Abertura · 2 de 6 · Apresentação dos personagens</div><h1>Cartão ${ab.k + 1} de ${NARRADOR.length}</h1>
+        <p class="lead">${audState[n.quem] === 'ok' ? 'O telão mostra o cartão animado e toca a locução. As figurinhas aparecem junto com cada frase.' : 'O telão mostra o cartão animado. A locução ainda não chegou: leia o texto em voz alta, sem pressa. As figurinhas aparecem no ritmo da leitura.'}</p></div>
+      <div class="comic mini-comic" aria-hidden="true">${apresHTML(n)}</div>
+      <div class="gnote"><b>${audState[n.quem] === 'ok' ? 'Texto da locução' : 'Leia em voz alta'}</b><span>"${esc(n.t)}"</span></div>
+      <div class="row"><button class="btn ghost" data-act="narr-replay">${audState[n.quem] === 'ok' ? 'Tocar de novo' : 'Recomeçar a animação'}</button></div>
+      <div class="row"><button class="btn ghost" data-act="ab-k-prev" ${ab.k === 0 ? '' : ''}>${ab.k === 0 ? 'Voltar à entrada' : 'Voltar'}</button><span class="spacer"></span>
+        <button class="btn" data-act="${last ? 'ab-pausa' : 'ab-k-next'}">${last ? 'Abrir a pausa' : 'Próximo cartão'}</button></div>`;
+  }
+  if (P === 'pausa') {
+    const fase = pausa.running || pausa.left < PAUSA_S ? pausaFase(pausa.left) : '';
+    return `
+      <div class="head"><div class="eyebrow">Abertura · 3 de 6 · Pausa para palpites em duplas</div><h1>${esc(PERGUNTA_PAUSA)}</h1></div>
+      <div class="clock"><div><div class="sum">${pausa.left === 0 ? 'Tempo esgotado' : fase || 'Pausa de 2 minutos'}</div><div class="big ${pausa.left <= 20 ? 'low' : ''}">${mmss(pausa.left)}</div></div><span class="spacer"></span>
+        ${timerBtns('pausa', 'Começar a pausa')}</div>
+      <div class="gnote"><b>Como conduzir</b><span>20 s pensando sozinho, 1 min em dupla conversando e <strong>anotando o palpite numa folha</strong>, 40 s para 2 ou 3 duplas lerem o que escreveram. <strong>Não confirme nem negue os palpites.</strong> As urnas não são usadas aqui.</span></div>
+      <div class="gnote"><b>Material</b><span>Uma folha e um lápis por dupla, entregues antes de começar a pausa (metade do número de alunos: 18 folhas para 36 alunos; leve umas 20). Peça que guardem a folha: depois da cena, as duplas trocam as folhas entre si.</span></div>
+      <div class="row"><button class="btn ghost" data-act="ab-apres">Voltar à apresentação</button><span class="spacer"></span><button class="btn" data-act="ab-leitores">Chamar os leitores</button></div>`;
+  }
+  if (P === 'leitores') return G_leitores();
+  if (P === 'cena') {
+    if (vidState.cena === 'ok') return `
+      <div class="head"><div class="eyebrow">Abertura · 5 de 6 · A cena</div><h1>Vídeo da cena (~22 s, sem pausas)</h1></div>
+      ${G_videoCtl('cena', 'ab-retomada', 'Retomada')}`;
+    const i = comic.i, q = QUADROS[i];
+    const dots = QUADROS.map((d, k) => `<i class="${k < i ? 'seen' : k === i ? 'now' : ''}" title="${d.rotulo || 'Quadro ' + d.id}"></i>`).join('');
+    const falaLi = (quem, t, k) => `<li class="fala ${k < (comic.b || 0) ? 'dita' : k === (comic.b || 0) ? 'agora' : ''}"><b>${esc(quem)}:</b> ${esc(t)}</li>`;
+    const balas = (q.baloes || []).map((b, k) => falaLi(b.quem, b.texto, k)).join('');
+    return `
+      <div class="head"><div class="eyebrow">Abertura · 5 de 6 · A cena em quadrinhos</div>
+        <h1>${q.rotulo ? esc(q.rotulo) : `Quadro ${q.id}`} · ${i + 1} de ${QUADROS.length}</h1>
+        <p class="lead">Os voluntários leem as falas ao microfone com o roteiro impresso. A cada fala lida, toque em <b>Mostrar fala</b> (ou na seta →) e o balão aparece no telão.</p></div>
+      <div class="comic mini-comic" aria-hidden="true">${panelHTML(q)}</div>
+      ${q.chat ? `<div class="gnote"><b>Voluntárias leem as mensagens (Bruna e Lia)</b>${q.audio && typeof qAud[q.audio] === 'number' ? `<span><i>Ao abrir o quadro, o locutor gravado toca sozinho (${Math.round(qAud[q.audio])} s). Depois, as voluntárias leem.</i></span>` : ''}<ul class="falas">${q.chat.msgs.map((m, k) => falaLi(m.de, m.t, k)).join('')}</ul></div>` : ''}
+      ${q.recordatorio || q.celular || balas ? `<div class="gnote"><b>${q.audio && typeof qAud[q.audio] === 'number' ? (balas ? 'Voluntários leem ao microfone' : `Locução gravada (${Math.round(qAud[q.audio])} s), toca sozinha`) : balas ? 'Voluntários leem ao microfone' : 'Para ler em voz alta'}</b>${q.recordatorio ? `<span><i>${balas ? (q.audio && typeof qAud[q.audio] === 'number' ? 'Locutor gravado (toca sozinho ao entrar no quadro): ' : 'Legenda (você lê antes): ') : ''}${esc(q.recordatorio)}</i></span>` : ''}${q.celular ? `<span>Conversa no celular da Lia. ${q.celular.antes ? `Lia: "${esc(q.celular.antes.t)}" · ` : ''}${esc(q.celular.de)}: "${esc(q.celular.texto)}"</span>` : ''}${balas ? `<ul style="margin:0;padding-left:18px">${balas}</ul>` : ''}</div>` : ''}
+      ${!q.baloes && !q.celular && !q.chat && !q.titulo ? `<div class="gnote"><b>${q.som ? 'Só o som' : 'Sem fala'}</b><span>${q.som ? 'O esbarrão. A história para aqui, congelada.' : 'Este quadro passa rápido, sem texto.'}</span></div>` : ''}
+      <div class="row">
+        ${q.audio && typeof qAud[q.audio] === 'number' ? `<button class="btn ghost" data-act="q-replay">🔊 Tocar de novo</button>` : ''}
+        <button class="btn ghost" data-act="c-back">${comic.b > 0 ? 'Desfazer fala' : i === 0 ? 'Voltar à pausa' : 'Voltar'}</button>
+        <div class="dots">${dots}</div><span class="spacer"></span>
+        ${(comic.b || 0) < falasDe(q)
+          ? `<button class="btn big" data-act="c-fala">Mostrar fala: ${esc(q.baloes ? q.baloes[comic.b || 0].quem : q.chat.msgs[comic.b || 0].de)}</button>`
+          : `<button class="btn" data-act="c-next">${i === QUADROS.length - 1 ? 'Fim da cena' : 'Próximo quadro'}</button>`}
+      </div>`;
+  }
+  // retomada
+  return `
+    <div class="head"><div class="eyebrow">Abertura · 6 de 6 · Retomada (~30 s)</div><h1>Alguém de vocês imaginou uma situação semelhante ao ocorrido?</h1></div>
+    <div class="gnote"><b>Sugestão</b><span>Peça que cada dupla <strong>troque a folha com a dupla ao lado</strong> e leia o palpite dos colegas. Quem encontrar algo parecido com o que aconteceu levanta a mão e lê em voz alta. Pergunte também o que ninguém esperava. Não aponte culpados: isso vem no "Por que aconteceu?".</span></div>
+    <div class="row"><button class="btn ghost" data-act="ab-cena">Rever a cena</button><span class="spacer"></span><button class="btn" data-act="ab-perguntas">Ir para "Por que aconteceu?"</button></div>`;
+}
+
+// ---------------- Guia: etapa 2 ----------------
+function G_alunos() {
+  const n = S.alunos, ok = n >= MIN_ALUNOS && n <= MAX_ALUNOS;
+  return `
+    <div class="head"><div class="eyebrow">Etapa 2 · Formação dos grupos</div>
+      <h1>Quantos alunos vieram hoje?</h1>
+      <p class="lead">O App divide a turma em grupos de até 5 alunos, metade do lado da Lia e metade do lado do Caio.</p></div>
+    <div class="count">
+      <button class="cbtn" data-n="-1" aria-label="Menos um aluno" ${n <= MIN_ALUNOS ? 'disabled' : ''}>−</button>
+      <label class="cnum"><input id="alunos" type="number" inputmode="numeric" min="${MIN_ALUNOS}" max="${MAX_ALUNOS}" value="${n}" aria-label="Número de alunos"><span>alunos</span></label>
+      <button class="cbtn" data-n="1" aria-label="Mais um aluno" ${n >= MAX_ALUNOS ? 'disabled' : ''}>+</button>
+    </div>
+    ${ok ? '' : `<p class="helper">Para esta atividade, a turma precisa ter de ${MIN_ALUNOS} a ${MAX_ALUNOS} alunos.</p>`}
+    <div class="row"><span class="spacer"></span><button class="btn" data-act="form" ${ok ? '' : 'disabled'}>Formar os grupos</button></div>`;
+}
+function G_editar() {
+  const g = S.groups[S.editing];
+  return `
+    <div class="head"><div class="eyebrow">Etapa 2 · Regra do grupo</div>
+      <h1>Grupo ${nm(g.id)} <span class="tag ${sideClass(g.side)}">${g.side}</span></h1></div>
+    <div class="guia">
+      <p class="warn">O telão não mostra o que você digita. Lá aparece só o check do grupo.</p>
+      <label class="sum" for="rule-edit">O porta-voz dita a regra e você digita (até 160 caracteres).</label>
+      <textarea id="rule-edit" data-draft="1" maxlength="160" placeholder="Digite aqui a regra do grupo">${esc(S.draft)}</textarea>
+      <div class="row"><button class="btn ghost" data-act="rule-cancel">Cancelar</button><span class="spacer"></span>
+        <button class="btn" data-act="rule-save">Salvar e marcar como pronta</button></div>
+    </div>`;
+}
+// ---------------- Orçamento de tempo (30 min para a atividade inteira) ----------------
+// Estimativas: abertura 4 min (entrada, apresentação, pausa de 2 min, cena, retomada), perguntas 5,
+// apuração e revelação 5, trocas 2 = 16 min fixos. Atividade inteira: 40 min (decisão de 24/11).
+// urna ≈ 20 s por aluno, dividido pelo número de aparelhos; 15 s de troca entre porta-vozes.
+// O que sobra vai 45% para a discussão, 45% para a tribuna e 10% para o consenso, com limites.
+// O consenso perdeu espaço porque a pausa de palpites saiu dele (decisão de 24/11).
+const TOTAL = 40 * 60, FIXO = 16 * 60;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const roundTo = (v, k) => Math.floor(v / k) * k; // arredonda para baixo, para não estourar
+function makePlan(n, groups, tablets) {
+  const urna = Math.ceil(n * 20 / tablets), trocas = 15 * groups;
+  const rem = TOTAL - FIXO - urna - trocas;
+  const disc = roundTo(clamp(0.45 * rem, 180, 360), 30);
+  const fala = roundTo(clamp(0.45 * rem / groups, 30, 60), 5);
+  const cons = roundTo(clamp(0.1 * rem, 60, 120), 15);
+  const total = FIXO + urna + trocas + disc + groups * fala + cons;
+  return { urna, disc, fala, cons, total, n, groups, tablets };
+}
+function applyPlan() {
+  S.plan = makePlan(totalStudents(), S.groups.length, S.tablets);
+  if (!S.disc.running) S.disc = { left: S.plan.disc, running: false };
+  if (!S.consenso.running && S.consenso.left === (S.consenso.full ?? 120) && !S.consenso.result) S.consenso = { left: S.plan.cons, full: S.plan.cons, running: false, result: null };
+  if (!S.tribuna.started) S.tribuna = { order: [] };
+}
+const FALA_MS = () => (S.plan?.fala ?? 45) * 1000;
+function planCard() {
+  const P = S.plan; if (!P) return '';
+  const over = P.total - TOTAL;
+  return `<div class="gnote"><b>Orçamento de tempo · 40 minutos</b>
+    <span>${P.n} alunos · ${P.groups} grupos · aparelhos para votar:
+      <span class="seg" role="group" aria-label="Aparelhos para votar">${[1, 2, 3].map(k => `<button class="lia" aria-pressed="${S.tablets === k}" data-tab="${k}">${k}</button>`).join('')}</span></span>
+    <span>Discussão <b style="color:inherit;letter-spacing:0;text-transform:none;font-size:inherit">${mmss(P.disc)}</b> · fala por porta-voz <b style="color:inherit;letter-spacing:0;text-transform:none;font-size:inherit">${P.fala} s</b> · consenso <b style="color:inherit;letter-spacing:0;text-transform:none;font-size:inherit">${mmss(P.cons)}</b> · urna ~${mmss(P.urna)}</span>
+    <span>${over > 0 ? `<span style="color:var(--warn);font-weight:700">Previsão: ${Math.ceil(P.total / 60)} min, ${Math.ceil(over / 60)} acima do limite, mesmo com tudo no mínimo. Mais aparelhos ou menos perguntas resolvem.</span>` : `Previsão: ${Math.ceil(P.total / 60)} min (estimativa, ainda não medida com turma real).`}</span></div>`;
+}
+
+function G_grupos() {
+  if (!S.formed) return G_alunos();
+  if (S.editing !== null) return G_editar();
+  const done = S.groups.filter(g => g.rule.trim()).length;
+  return `
+    <div class="head"><div class="eyebrow">Etapa 2 · Grupos e regras</div>
+      <h1>${S.groups.length} grupos · ${done === 0 ? 'nenhum entregou a regra ainda' : done === S.groups.length ? 'todos entregaram a regra' : `${done} ${done === 1 ? 'já entregou' : 'já entregaram'} a regra`}</h1>
+      <p class="lead">Quando um grupo terminar, o porta-voz vem até você e dita a regra.</p></div>
+    ${planCard()}
+    <div class="clock"><div><div class="sum">Tempo de discussão</div><div class="big ${S.disc.left <= 30 ? 'low' : ''}">${mmss(S.disc.left)}</div></div><span class="spacer"></span>
+      ${timerBtns('disc', 'Começar a discussão')}</div>
+    <div class="gnote"><b>Missão no telão</b><span>Lia: "Coloquem-se no lugar da Lia. Que regra deixaria a Hercílio Luz melhor para quem anda a pé?" · Caio: "Coloquem-se no lugar do Caio. Que regra deixaria a Hercílio Luz melhor para quem anda de moto?" · "Todo mundo vai ter que seguir a regra, inclusive quem está no outro lugar."</span></div>
+    <div class="row"><button class="btn ghost" data-act="refazer">Mudar o número de alunos</button>
+      <button class="btn ghost" data-act="fill-rules">Preencher com regras de exemplo</button></div>
+    <div class="groups">${S.groups.map((g, i) => {
+      const ok = !!g.rule.trim();
+      return `
+      <div class="group ${sideClass(g.side)}">
+        <div class="top"><span class="name">Grupo ${nm(g.id)}</span>
+          <span class="seg" role="group" aria-label="Lado do grupo ${nm(g.id)}">
+            <button class="lia" aria-pressed="${g.side === 'Lia'}" data-side="${i}:Lia">Lia</button>
+            <button class="caio" aria-pressed="${g.side === 'Caio'}" data-side="${i}:Caio">Caio</button></span>
+          <span class="spacer"></span>
+          <span class="stepper" aria-label="Alunos no grupo ${nm(g.id)}"><button data-size="${i}:-1" aria-label="Menos um aluno">−</button><span>${g.size}</span><button data-size="${i}:1" aria-label="Mais um aluno" ${g.size >= 5 ? 'disabled' : ''}>+</button></span>
+        </div>
+        ${ok ? `<p class="sum" style="color:var(--ink)">${esc(g.rule)}</p>` : ''}
+        <div class="status ${ok ? 'done' : ''}"><span class="st">${ok ? '✓ Pronta' : 'Discutindo…'}</span><span class="spacer"></span>
+          <button class="btn ghost" data-edit="${i}">${ok ? 'Corrigir' : 'Registrar regra'}</button></div>
+      </div>`; }).join('')}</div>
+    <div class="row"><span class="spacer"></span><button class="btn" data-go="2">Ir para a tribuna</button></div>`;
+}
+
+// ---------------- Guia: etapas 3 a 7 ----------------
+function rulesGrid(highlight) {
+  return `<div class="rules">${S.groups.map(g => `
+    <div class="rule ${sideClass(g.side)} ${g.id === highlight ? 'now' : ''}"><div class="who">Grupo ${nm(g.id)} · <span class="tag ${sideClass(g.side)}">${g.side}</span></div><div class="txt">${esc(g.rule || '(regra ainda não escrita)')}</div></div>`).join('')}</div>`;
+}
+// ---------------- Tribuna: tempo de bancada ----------------
+// Cada lado (bancada) tem 45 s por porta-voz. Quem passa do seu tempo tira do
+// próximo porta-voz do MESMO lado; quem sobra, dá. Ordem alternada Lia/Caio.
+// A guia dá um toque só ("Próximo orador"); os 3 primeiros segundos de cada fala
+// não contam (reação da guia), e ninguém fica com menos de 20 s.
+const MINIMO = 20000, CARENCIA = 3000;
+function newTribuna() {
+  const lia = S.groups.map((g, i) => i).filter(i => S.groups[i].side === 'Lia');
+  const caio = S.groups.map((g, i) => i).filter(i => S.groups[i].side === 'Caio');
+  const [a, b] = lia.length >= caio.length ? [lia, caio] : [caio, lia];
+  const order = [];
+  for (let k = 0; k < a.length; k++) { order.push(a[k]); if (k < b.length) order.push(b[k]); }
+  return { order, pos: 0, started: false, finished: false, running: false, t0: 0, acc: 0,
+    bank: { Lia: lia.length * FALA_MS(), Caio: caio.length * FALA_MS() }, allow: 0, beeped10: false, beeped0: false };
+}
+function triSide(T) { return S.groups[T.order[T.pos]].side; }
+function triAllow(T) {
+  const side = triSide(T), after = T.order.slice(T.pos + 1).filter(i => S.groups[i].side === side).length;
+  return Math.max(MINIMO, T.bank[side] - after * FALA_MS());
+}
+function triCounted(T) { const el = T.acc + (T.running ? Date.now() - T.t0 : 0); return Math.max(0, el - CARENCIA); }
+function triBeginSpeaker(T) { T.allow = triAllow(T); T.acc = 0; T.t0 = Date.now(); T.running = true; T.started = true; T.beeped10 = T.beeped0 = false; triTick(); }
+function triCloseSpeaker(T) { const c = triCounted(T); T.running = false; T.bank[triSide(T)] -= c; T.acc = 0; }
+function triTick() {
+  stopTick();
+  tick = setInterval(() => {
+    const T = S.tribuna; if (!T.running) return stopTick();
+    const left = T.allow - triCounted(T);
+    if (!T.beeped10 && left <= 10000) { T.beeped10 = true; beep(660, 0.15); }
+    if (!T.beeped0 && left <= 0) { T.beeped0 = true; beep(440, 0.5); }
+    render();
+  }, 200);
+}
+let actx = null;
+function beep(f, d) { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const o = actx.createOscillator(), g = actx.createGain();
+  o.frequency.value = f; o.connect(g); g.connect(actx.destination); g.gain.setValueAtTime(0.2, actx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + d); o.start(); o.stop(actx.currentTime + d); } catch (e) {} }
+// Dois toques: "Encerrar fala" quando o orador termina; "Próximo orador" quando o
+// seguinte já está na tribuna. O tempo de troca não conta para ninguém.
+function triNext() { const T = S.tribuna; if (!T.running && !T.finished) triBeginSpeaker(T); render(); }
+function triEnd() {
+  const T = S.tribuna; if (!T.running) return;
+  triCloseSpeaker(T); stopTick();
+  if (T.pos + 1 < T.order.length) T.pos++; else T.finished = true;
+  render();
+}
+const secs = ms => Math.ceil(ms / 1000);
+const fmt = ms => ms >= 0 ? mmss(secs(ms)) : `+${mmss(secs(-ms))}`;
+function triView(T) {
+  const gi = T.order[T.pos], g = S.groups[gi], side = g.side;
+  const counted = T.running ? triCounted(T) : 0, allow = T.running ? T.allow : triAllow(T);
+  const left = allow - counted, bankNow = s => T.bank[s] - (s === side && T.running ? counted : 0);
+  const el = T.running ? T.acc + (Date.now() - T.t0) : 0;
+  const graca = T.running && el < CARENCIA;
+  const conta = graca ? Math.ceil((CARENCIA - el) / 1000) : 0; // 3, 2, 1 antes de a fala valer
+  return { g, side, left, allow, bankNow, graca, conta };
+}
+
+function G_tribuna() {
+  const T = S.tribuna;
+  if (!T.order.length) return `<div class="head"><h1>Forme os grupos primeiro</h1></div>`;
+  const V = triView(T), last = T.pos === T.order.length - 1;
+  const ordem = T.order.map((i, k) => `<span class="tag ${sideClass(S.groups[i].side)}" style="${k === T.pos ? 'outline:3px solid var(--brass)' : k < T.pos ? 'opacity:.5' : ''}">${nm(S.groups[i].id)}</span>`).join(' ');
+  return `
+    <div class="head"><div class="eyebrow">Etapa 3 · Tribuna · tempo de bancada</div>
+      <h1>${T.finished ? 'Todos os porta-vozes falaram' : `${T.running ? 'Falando' : 'Aguardando'}: porta-voz do Grupo ${nm(V.g.id)} <span class="tag ${sideClass(V.side)}">${V.side}</span>`}</h1>
+      ${T.finished ? '' : `<p class="lead">Porta-voz ${T.pos + 1} de ${T.order.length}.${T.running ? '' : ' O relógio está parado até você tocar em "Próximo orador".'}</p>`}</div>
+    <div class="row"><span class="sum">Ordem:</span> ${ordem}</div>
+    ${T.finished ? '' : `<div class="clock">
+      <div><div class="sum">Fala do Grupo ${nm(V.g.id)} (${secs(V.allow)} s)</div><div class="big ${V.graca ? '' : V.left <= 10000 ? 'low' : ''}" ${V.graca ? 'style="color:var(--brass)"' : ''}>${V.graca ? V.conta : fmt(V.left)}</div>${V.graca ? '<div class="sum">a fala começa em…</div>' : ''}</div>
+      <div><div class="sum">Bancada da Lia</div><div class="big" style="font-size:2rem;color:var(--lia)">${mmss(Math.max(0, secs(V.bankNow('Lia'))))}</div></div>
+      <div><div class="sum">Bancada do Caio</div><div class="big" style="font-size:2rem;color:var(--caio)">${mmss(Math.max(0, secs(V.bankNow('Caio'))))}</div></div>
+    </div>`}
+    <div class="row">
+      <span class="spacer"></span>
+      ${T.finished ? `<button class="btn" data-go="3">Ir para o consenso</button>`
+        : T.running ? `<button class="btn" data-act="tri-end" style="background:var(--warn);border-color:var(--warn)">Encerrar fala</button>`
+        : `<button class="btn" data-act="tri-next">${T.started ? 'Próximo orador' : 'Começar a primeira fala'}</button>`}
+    </div>
+    <p class="sum">Quando o orador terminar, toque em "Encerrar fala". Quando o próximo estiver na tribuna, toque em "Próximo orador". O tempo da troca não conta. Os 3 primeiros segundos de cada fala também não contam, ninguém fala menos de 20 s e há sinal sonoro aos 10 s e aos 0 s.</p>
+    ${rulesGrid(T.finished ? null : V.g.id)}`;
+}
+function G_consenso() {
+  const C = S.consenso;
+  return `
+    <div class="head"><div class="eyebrow">Etapa 4 · Tentativa de consenso</div>
+      <h1>${mmss(S.plan?.cons ?? 120)} para tentar um acordo</h1></div>
+    <div class="clock">
+      <div class="big ${C.left <= 20 ? 'low' : ''}">${mmss(C.left)}</div><span class="spacer"></span>
+      <button class="btn" data-act="con-start" ${C.running || C.left === 0 || C.result === 'yes' ? 'disabled' : ''}>${C.left < (S.plan?.cons ?? 120) && C.left > 0 ? 'Retomar' : 'Começar a conversa'}</button>
+    </div>
+    <div class="row"><strong>Chegaram a um acordo?</strong>
+      <button class="btn ghost" data-act="con-yes">Sim, todos concordam</button>
+      <button class="btn" data-act="con-no">Não deu. Vamos votar</button></div>
+    ${C.left === 0 && C.result !== 'yes' ? `<p class="helper">Tempo esgotado. O telão mostra "Sem acordo, a decisão vai para o voto". Se a turma fechou o acordo no último segundo, ainda dá para tocar em "Sim".</p>` : ''}
+    ${C.result === 'yes' ? `<p class="helper">O telão mostra que a turma chegou a um acordo. Mesmo assim, vale votar para ver se o acordo se confirma no voto secreto.</p>
+      <div class="row"><span class="spacer"></span><button class="btn" data-go="4">Seguir para a votação</button></div>` : ''}`;
+}
+function G_urna() {
+  const U = S.urna, total = totalStudents(), n = U.votes.length;
+  return `
+    <div class="head"><div class="eyebrow">Etapa 5 · Urna secreta</div>
+      <h1>${S.urnaOpen ? `${n} de ${total} votos recebidos` : 'Votação ainda fechada'}</h1>
+      <p class="lead">O tablet só deixa votar depois que você abrir a votação. Você vê quantos votaram, nunca em quem.</p></div>
+    ${redeHTML()}
+    <div class="row"><label class="toggle"><input type="checkbox" id="noown" ${U.noOwn ? 'checked' : ''} ${n || S.urnaOpen ? 'disabled' : ''}> Proibir voto na própria regra (contra o voto de torcida)</label></div>
+    ${S.urnaOpen || n ? `<div class="gnote"><b>Votos por grupo (só a contagem, nunca a escolha)</b><span>${S.groups.map(g => { const k = votosDoGrupo(g.id); return `${nm(g.id)}: ${k}/${g.size}${k >= g.size ? ' ✓' : ''}`; }).join(' · ')}</span></div>` : ''}
+    ${U.pending.length ? `<p class="helper">O tablet está sem rede e guardou ${U.pending.length} ${U.pending.length === 1 ? 'voto' : 'votos'}. Eles chegam aqui quando a rede voltar.</p>` : ''}
+    <div class="row">
+      ${S.urnaOpen ? `<button class="btn ghost" data-act="u-fill" ${n >= total ? 'disabled' : ''}>Simular: completar com votos de exemplo</button><span class="spacer"></span>
+        <button class="btn" data-act="u-close" ${n ? '' : 'disabled'}>Encerrar votação e apurar</button>`
+        : `<span class="spacer"></span><button class="btn" data-act="u-open">Abrir a votação no tablet</button>`}
+    </div>`;
+}
+/* Regras aprovadas, na ordem de votos. É o que mais importa na atividade: o TEXTO da regra que virou "lei da turma". */
+function vencedoras(R) { return R.counts.filter(c => R.winners.has(c.id)); }
+function winCards(R, lei) {
+  const W = vencedoras(R), k = Math.min(W.length, 3);
+  if (!W.length) return '';
+  const fs = lei ? (k === 1 ? '3cqw' : k === 2 ? '2.2cqw' : '1.8cqw') : (k === 1 ? '3.2cqw' : k === 2 ? '2.3cqw' : '1.8cqw');
+  return `<div class="t-win ${lei ? 'lei' : ''}" style="--k:${k};--fs:${fs}">${W.map(c => `
+    <div class="t-rule ${sideClass(c.side)}"><span class="lab">${lei ? 'Lei da turma' : (W.length > 1 ? 'Regra aprovada' : 'A regra que ganhou')}</span>
+      <span class="txt">${esc(c.rule || '(regra sem texto)')}</span>
+      <span class="meta">Grupo ${nm(c.id)}${lei ? '' : ` · ${c.n} ${c.n === 1 ? 'voto' : 'votos'}`}</span></div>`).join('')}</div>`;
+}
+function G_apuracao() {
+  const votes = S.urna.votes;
+  if (!votes.length) return `<div class="head"><div class="eyebrow">Etapa 6 · Apuração</div><h1>Ainda não há votos</h1></div><div class="row"><button class="btn" data-go="4">Ir para a urna</button></div>`;
+  const R = tally(S.groups, votes, S.x);
+  const max = Math.max(...R.counts.map(c => c.n), 1);
+  return `
+    <div class="head"><div class="eyebrow">Etapa 6 · Apuração · ${R.total} votos</div>
+      <h1>${S.revealed ? 'Resultado no telão' : 'Só você está vendo o resultado'}</h1>
+      <p class="lead">${S.revealed ? 'Conduza a conversa "E quem perdeu?".' : 'O telão está coberto. Escolha quantas regras vencem e revele quando a turma estiver pronta.'}</p></div>
+    <div class="row"><span class="sum">Quantas regras viram lei da turma?</span>
+      <span class="seg" role="group" aria-label="Número de regras aprovadas">${[1, 2, 3].map(k => `<button class="lia" aria-pressed="${S.x === k}" data-x="${k}">${k}</button>`).join('')}</span></div>
+    <div class="tally">${R.counts.map(c => `
+      <div class="trow ${R.winners.has(c.id) ? 'win' : ''}"><div class="lbl"><span>Grupo ${nm(c.id)} (${c.side}): ${esc(c.rule)}</span><div class="track"><i class="${sideClass(c.side)}" style="width:${100 * c.n / max}%"></i></div></div><div class="n">${c.n}</div></div>`).join('')}</div>
+    <div class="gnote"><b>${vencedoras(R).length > 1 ? 'Regras aprovadas' : 'A regra que ganhou'} (leia em voz alta)</b>${vencedoras(R).map(c => `<span>Grupo ${nm(c.id)}: “${esc(c.rule)}”</span>`).join('')}</div>
+    <div class="gnote"><b>E quem perdeu?</b><span>Isso é justo? O que a maioria pode fazer para cuidar de quem perdeu? Dá para juntar uma ideia que perdeu com a que ganhou?</span></div>
+    <div class="row"><span class="spacer"></span>${S.revealed ? `<button class="btn" data-go="6">Ir para a revelação</button>` : `<button class="btn" data-act="reveal">Revelar no telão</button>`}</div>`;
+}
+let revPlaying = false;
+/* ===== Revelação: motion graphic (ondas do piso da Hercílio Luz + legendas psicodélicas) =====
+   Tempos medidos na gravação do Leao (pausas detectadas no áudio); dentro de cada frase as palavras
+   entram na proporção das sílabas faladas. Ajuste fino: mexer nos campos a/b abaixo. */
+const REV_FALA = { '7.796': 'se te mil se te cen tos e no ven ta e seis', '2025': 'dois mil e vin te e cin co' };
+const REV_LEG = [
+  { a: 0.27, b: 3.31, t: 'Nesta sala, vereadores ouvem problemas da cidade,', forte: 'vereadores' },
+  { a: 3.78, b: 8.40, t: 'propõem regras, discutem e votam.' },
+  { a: 8.65, b: 10.08, t: 'A regra que ganha vira lei', forte: 'lei' },
+  { a: 10.54, b: 14.93, t: 'para todo mundo, até para quem votou contra.', forte: 'contra.' },
+  { a: 15.57, b: 21.08, t: 'Itajaí já tem a Lei 7.796', forte: '7.796' },
+  { a: 21.46, b: 26.44, t: 'de 2025 sobre o tema,' },
+  { a: 27.01, b: 31.93, t: 'mas hoje, a Hercílio Luz ainda não tem', forte: 'hoje,' },
+  { a: 32.98, b: 37.25, t: 'qualquer sinalização que oriente a população:', forte: 'sinalização' },
+  { a: 37.97, b: 40.79, t: 'a Câmara é quem faz e fiscaliza a lei,', forte: 'Câmara' },
+  { a: 41.51, b: 44.84, t: 'mas a Prefeitura é quem sinaliza.', forte: 'Prefeitura' } ];
+const rev = { run: 0, t0: 0 };
+function revSil(w) { const f = REV_FALA[w.replace(/[.,:]$/, '')]; return f ? f.split(' ').length : Math.max(1, (w.toLowerCase().match(/[aeiouáéíóúâêôãõà]+/g) || []).length); }
+function revLegHTML(LISTA = REV_LEG) {
+  const cores = ['var(--p-turq)', 'var(--p-amar)', 'var(--p-rosa)', 'var(--p-azul)', 'var(--p-coral)', 'var(--p-turq2)'];
+  let ci = 0;
+  return `<div class="leg rv-leg">` + LISTA.map((L, i) => {
+    const prox = LISTA[i + 1], fim = prox ? prox.a - 0.05 : L.b + 1.5, dur = fim - L.a;
+    const ws = L.t.split(' '), pes = ws.map(revSil), tot = pes.reduce((s, n) => s + n, 0);
+    let acc = 0;
+    const spans = ws.map((w, k) => { const d = L.w && L.w[k] != null ? L.w[k] : L.a + (acc / tot) * (L.b - L.a) * 0.95; acc += pes[k];
+      return `<span class="lw${w === L.forte ? ' forte' : ''}" style="animation-delay:${d.toFixed(2)}s;color:${cores[ci++ % cores.length]}">${esc(w)}</span>`; }).join(' ');
+    return `<p class="leg-l" style="animation-delay:${L.a.toFixed(2)}s;animation-duration:${dur.toFixed(2)}s">${spans}</p>`;
+  }).join('') + '</div>';
+}
+/* Encerramento (logo depois do motion graphic). Frase do Leao, 26/11. Tempos medidos nas pausas da gravação audio/encerramento.mp3 (5,3 s). */
+const ENC_LEG = [
+  { a: 0.32, b: 3.51, t: 'Hoje, quem criou e votou uma lei foram vocês.', forte: 'vocês.' },
+  { a: 4.03, b: 5.05, t: 'Caso encerrado!', forte: 'encerrado!' } ];
+const ENC_FIM = 6.2;
+const encer = { on: false, run: 0 };
+function encPlay() {
+  stopNarr(); revPlaying = false; encer.on = true; encer.run++;
+  if (audState.encerramento === 'ok') { narrEl = new Audio(AUDIO.encerramento); narrEl.play().catch(() => {}); }
+  render();
+}
+function encHTML() {
+  const R = S.urna.votes.length ? tally(S.groups, S.urna.votes, S.x) : null, W = R ? vencedoras(R) : [];
+  const ok = imgState[RUA] === 'ok';
+  const placa = W.length ? `<div class="enc-placa"><div class="painel"><span>${W.length > 1 ? 'Leis da turma' : 'Lei da turma'}</span>${W.map(c => `<p>${esc(c.rule || '')}</p>`).join('')}<small>Aprovada hoje no Plenário</small></div><div class="poste"></div></div>` : '';
+  return `<div class="t-full t-entrada t-enc ${ok ? 'com-img' : ''}" data-run="${encer.run}">${ok ? `<div class="ent-cena"><img class="art" src="${RUA}" alt="Rua Hercílio Luz com a placa da lei da turma"><div class="figs" aria-hidden="true"></div></div>` : '<div class="rua-ph" aria-hidden="true"></div>'}
+    ${placa}
+    ${revLegHTML(ENC_LEG).replace('class="leg rv-leg"', 'class="leg rv-leg enc-leg"')}
+    <div class="enc-fim" style="animation-delay:${ENC_FIM}s"><span>Caso 001 · encerrado</span><b>Obrigado pela visita!</b><em>Câmara de Vereadores de Itajaí</em></div></div>`;
+}
+/* ===== Chamada dos leitores (entre a pausa e a cena): motion graphic com as ondas do piso =====
+   Locução gravada pelo Leao em 26/11 (audio/leitores.mp3). */
+const LEIT_TXT = 'Agora, a história vai ganhar voz. Precisamos de quatro voluntários: Caio, Du, Lia e Bruna. Cada um recebe um roteiro com as suas falas. Quando o balão aparecer na tela, interprete a sua fala no microfone. E lembrem: vocês só emprestam a voz. A história não é sobre vocês.';
+const LEIT_LEG = [   // tempos medidos nas pausas da gravação do Leao (audio/leitores.mp3, 23,8 s)
+  { a: 0.28, b: 2.97, t: 'Agora, a história vai ganhar voz.', forte: 'voz.', w: [0.28, 1.01, 1.3, 1.85, 2.1, 2.5] },
+  { a: 3.37, b: 5.60, t: 'Precisamos de quatro voluntários:', forte: 'quatro' },
+  { a: 6.13, b: 9.17, t: 'Caio, Du, Lia e Bruna.', w: [6.13, 6.99, 7.92, 8.73, 8.85] },
+  { a: 10.08, b: 12.73, t: 'Cada um recebe um roteiro com as suas falas.', forte: 'roteiro' },
+  { a: 13.50, b: 15.30, t: 'Quando o balão aparecer na tela,', forte: 'balão' },
+  { a: 15.64, b: 17.76, t: 'interprete a sua fala no microfone.', forte: 'microfone.' },
+  { a: 18.36, b: 21.18, t: 'E lembrem: vocês só emprestam a voz.', forte: 'emprestam', w: [18.36, 18.55, 19.16, 19.5, 19.75, 20.5, 20.8] },
+  { a: 21.61, b: 23.43, t: 'A história não é sobre vocês.' } ];
+const LEIT_FIM = 25;
+const LEITORES = ['Caio', 'Du', 'Lia', 'Bruna'];
+const leit = { playing: false, run: 0, t0: 0, pronto: {}, timer: null };
+function leitPlay() {
+  stopNarr(); clearTimeout(leit.timer); leit.playing = true; leit.run++; rev.t0 = performance.now();
+  let dur = LEIT_FIM;
+  if (audState.leitores === 'ok') { narrEl = new Audio(AUDIO.leitores); narrEl.play().catch(() => {}); dur = (audDur.leitores || LEIT_FIM) + 1; }
+  leit.timer = setTimeout(() => { leit.playing = false; narrEl = null; render(); }, dur * 1000);
+  render();
+}
+function leitStop() { stopNarr(); clearTimeout(leit.timer); leit.playing = false; }
+function leitCard(n, d) {
+  const lado = n === 'Caio' || n === 'Du' ? 'caio' : 'lia';
+  return `<div class="lt-card ${lado}${d == null ? '' : ' rv-pop'}" ${d == null ? '' : `style="animation-delay:${d}s"`}><i>🎙️</i><b>${n}</b>${d == null ? `<span>${leit.pronto[n] ? '✓ no microfone' : 'aguardando'}</span>` : ''}</div>`;
+}
+function leitMotionHTML() {
+  // Exemplo neutro, desenhado em código: nada da história em quadrinhos aparece aqui (pedido do Leao, 26/11: não quebrar a surpresa).
+  const img = '<div class="lt-ph"><span class="lt-pal"></span></div>';
+  return `<div class="tv rvm" data-run="${leit.run}"><canvas class="ondas" aria-hidden="true"></canvas>
+    ${revBeat(0.1, 3.3, revPop(0.4, '<div class="lt-mic">🎙️</div>'))}
+    ${revBeat(3.4, 9.9, `<div class="lt-row">${LEITORES.map((n, k) => leitCard(n, [6.13, 6.99, 7.92, 8.85][k])).join('')}</div>`)}
+    ${revBeat(9.9, 13.3, revPop(10.2, `<div class="lt-folha"><span>Roteiro de leitura</span><p></p><p></p><p class="eu">VOCÊ: <i></i></p><p></p><p class="eu">VOCÊ: <i></i></p><p></p></div>`))}
+    ${revBeat(13.3, 18.2, `<div class="lt-demo">${img}${revPop(14.3, 'Testando: um, dois, três!', 'div', 'lt-balao')}${revPop(16.6, '🎙️', 'div', 'lt-on')}</div>`)}
+    ${revBeat(18.2, LEIT_FIM, `<div class="lt-row">${LEITORES.map((n, k) => leitCard(n, (18.4 + k * 0.2).toFixed(2))).join('')}</div>${revPop(20.4, 'Voz emprestada', 'div', 'lt-carimbo')}`)}
+    ${revLegHTML(LEIT_LEG)}</div>`;
+}
+function T_leitores() {
+  if (leit.playing) return leitMotionHTML();
+  const n = LEITORES.filter(x => leit.pronto[x]).length;
+  return tv('Abertura · Chamada dos leitores', `
+    <p class="t-h">Quem vai dar voz à história?</p>
+    <div class="lt-row estat">${LEITORES.map(x => leitCard(x)).join('')}</div>
+    <p class="t-sub" style="font-size:2.2cqw;margin:0">${n === 4 ? '🎙️ Todos no microfone. Vai começar!' : 'Quando o balão aparecer na tela, interprete a sua fala no microfone. Vocês só emprestam a voz.'}</p>`);
+}
+function G_leitores() {
+  const temAudio = audState.leitores === 'ok', n = LEITORES.filter(x => leit.pronto[x]).length;
+  return `
+    <div class="head"><div class="eyebrow">Abertura · 4 de 6 · Chamada dos leitores</div><h1>Quatro voluntários no microfone</h1>
+      <p class="lead">Escolha 4 alunos, entregue o roteiro impresso de cada personagem e leve-os ao microfone do Plenário.</p></div>
+    <div class="row">${leit.playing ? `<button class="btn" data-act="leit-stop">■ Parar</button><span class="sum">Tocando no telão…</span>`
+      : `<button class="btn" data-act="leit-play">▶ ${temAudio ? `Tocar a locução com animação (${Math.round(audDur.leitores)} s)` : 'Mostrar a animação (sem voz, por enquanto)'}</button>`}</div>
+    <div class="gnote"><b>${temAudio ? 'Texto da locução gravada' : 'Texto da locução (ainda não gravada: leia em voz alta junto com a animação)'}</b><span>"${esc(LEIT_TXT)}"</span></div>
+    <div class="gnote"><b>Quem já está no microfone? (${n} de 4)</b><span class="lt-checks">${LEITORES.map(x => `<button class="btn ${leit.pronto[x] ? '' : 'ghost'}" data-leit="${x}" aria-pressed="${!!leit.pronto[x]}">${leit.pronto[x] ? '✓ ' : ''}${x}</button>`).join('')}</span><span>Não é preciso anotar o nome dos alunos, só o personagem.</span></div>
+    <div class="row"><button class="btn ghost" data-act="ab-pausa-volta">Voltar à pausa</button><span class="spacer"></span><button class="btn" data-act="ab-cena">Mostrar a cena</button></div>`;
+}
+function revBeat(a, b, html) { return `<div class="rv-beat" style="animation-delay:${a}s;animation-duration:${(b - a).toFixed(2)}s">${html}</div>`; }
+function revPop(d, html, tag = 'div', cls = '') { return `<${tag} class="rv-pop ${cls}" style="animation-delay:${d}s">${html}</${tag}>`; }
+function revMotionHTML() {
+  const R = S.urna.votes.length ? tally(S.groups, S.urna.votes, S.x) : null;
+  const W = R ? vencedoras(R) : [];
+  const lei = W.length ? `<div class="rv-card"><span>${W.length > 1 ? 'Uma das leis da turma' : 'A lei da turma'}</span><p>${esc(W[0].rule || '')}</p><small>Grupo ${nm(W[0].id)} · vale até para quem votou contra</small></div>`
+    : `<div class="rv-card"><span>A regra que ganha</span><p>vira lei para todo mundo</p></div>`;
+  return `<div class="tv rvm" data-run="${rev.run}"><canvas class="ondas" aria-hidden="true"></canvas>
+    ${revBeat(0.2, 8.5, `<div class="rv-ic">${revPop(1.4, '<i>👂</i><b>ouvem</b>')}${revPop(3.8, '<i>✍️</i><b>propõem</b>')}${revPop(5.4, '<i>🗣️</i><b>discutem</b>')}${revPop(7.2, '<i>🗳️</i><b>votam</b>')}</div>`)}
+    ${revBeat(8.6, 15.4, revPop(8.9, lei))}
+    ${revBeat(15.5, 26.9, `<div class="rv-stamp">${revPop(15.8, 'Itajaí já tem', 'span')}${revPop(17.4, 'Lei 7.796', 'b')}${revPop(21.6, 'de 2025', 'em')}</div>`)}
+    ${revBeat(27.0, 37.6, `<div class="rv-placa">${revPop(28.4, '<div class="disco">?</div><div class="poste"></div>')}${revPop(29.4, 'Rua Hercílio Luz', 'div', 'rua')}</div>`)}
+    ${revBeat(37.9, 46.5, `<div class="rv-quem">${revPop(38.2, '<i>🏛️</i><b>Câmara</b><span>faz e fiscaliza a lei</span>', 'div', 'cam')}${revPop(42.0, '<i>🪧</i><b>Prefeitura</b><span>sinaliza</span>', 'div', 'pref')}</div>`)}
+    ${revLegHTML()}</div>`;
+}
+/* Ondas: faixas e manchas nas cores do piso, fluindo e girando devagar (efeito psicodélico). */
+const ONDAS = (() => {
+  const COR = ['#4fc6c1', '#3f6fd1', '#f5d547', '#f3a3a0', '#e8675f', '#8edbd4', '#f8c9c3', '#f5d547', '#4fc6c1'];
+  const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function desenha(cv, t) {
+    const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+    const W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
+    if (!W || !H) return;
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const g = cv.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#f4efe4'; g.fillRect(0, 0, W, H);
+    g.save(); g.translate(W / 2, H / 2);
+    g.rotate(Math.sin(t * 0.13) * 0.18 + t * 0.012);
+    const zoom = 1.35 + Math.sin(t * 0.35) * 0.06; g.scale(zoom, zoom); g.translate(-W / 2, -H / 2);
+    const N = COR.length, desloc = Math.floor(t / 4.6);
+    for (let i = -1; i < N; i++) {
+      const y0 = (i / (N - 1)) * H * 1.1 - H * 0.05, cor = COR[((i + desloc) % N + N) % N];
+      g.beginPath(); g.moveTo(-W * 0.3, H * 1.4);
+      for (let x = -W * 0.3; x <= W * 1.3; x += W / 60) {
+        const u = x / W;
+        const y = y0 + Math.sin(u * 5.2 + t * (0.9 + i * 0.07) + i * 1.9) * H * 0.045
+                     + Math.sin(u * 11.3 - t * (1.4 + i * 0.05) + i) * H * 0.02
+                     + Math.sin(u * 2.1 + t * 0.4 + i * 0.6) * H * 0.06;
+        g.lineTo(x, y);
+      }
+      g.lineTo(W * 1.3, H * 1.4); g.closePath(); g.fillStyle = cor; g.fill();
+      g.lineWidth = Math.max(2, W * 0.0025); g.strokeStyle = 'rgba(28,23,16,.18)'; g.stroke();
+    }
+    for (let k = 0; k < 7; k++) {   // manchas soltas, como no piso
+      const cx = ((k * 0.17 + t * (0.025 + k * 0.006)) % 1.3 - 0.15) * W, cy = (0.15 + ((k * 0.37) % 0.8)) * H;
+      const R = H * (0.07 + (k % 3) * 0.03);
+      g.beginPath();
+      for (let a = 0; a <= 6.3; a += 0.2) {
+        const rr = R * (1 + 0.25 * Math.sin(a * 3 + t * 1.3 + k) + 0.12 * Math.sin(a * 5 - t * 0.9));
+        const px = cx + Math.cos(a) * rr * 1.7, py = cy + Math.sin(a) * rr;
+        a === 0 ? g.moveTo(px, py) : g.lineTo(px, py);
+      }
+      g.closePath(); g.fillStyle = COR[(k * 2 + desloc + 3) % N]; g.globalAlpha = .9; g.fill(); g.globalAlpha = 1;
+    }
+    g.restore();
+  }
+  function tick(now) {
+    requestAnimationFrame(tick);
+    const cv = TDOC().querySelector('#telao .rvm canvas.ondas');
+    if (!cv) return;
+    desenha(cv, reduz ? 3 : (now - rev.t0) / 1000);
+  }
+  requestAnimationFrame(tick);
+  return { desenha };
+})();
+function G_revelacao() {
+  return `
+    <div class="head"><div class="eyebrow">Etapa 7 · Revelação</div>
+      <h1>O que vocês fizeram é o trabalho dos vereadores</h1></div>
+    <div class="row">${audState.revelacao === 'ok'
+      ? (revPlaying ? `<button class="btn" data-act="rev-stop">■ Parar a locução</button><span class="sum">Tocando no Plenário…</span>`
+                    : `<button class="btn" data-act="rev-play">▶ Tocar a locução com animação (${Math.round(audDur.revelacao)} s)</button>`)
+      : `<span class="sum">Locução não encontrada (audio/revelacao.mp3). Leia o texto abaixo em voz alta.</span>`}</div>
+    <div class="gnote"><b>${audState.revelacao === 'ok' ? 'Texto da locução gravada' : 'Leia em voz alta'}</b><span>"Nesta sala, vereadores ouvem problemas da cidade, propõem regras, discutem e votam. A regra que ganha vira lei para todo mundo, até para quem votou contra. Itajaí já tem a Lei 7.796 de 2025 sobre o tema, mas hoje, a Hercílio Luz ainda não tem qualquer sinalização que oriente a população: a Câmara é quem faz e fiscaliza a lei, mas a Prefeitura é quem sinaliza."</span></div>
+    <div class="gnote"><b>Encerramento</b><span>Quando a locução termina, o telão passa sozinho para o encerramento: a Rua Hercílio Luz da abertura, agora com a placa da lei da turma, a frase gravada "Hoje, quem criou e votou uma lei foram vocês. Caso encerrado!" e o agradecimento.${audState.encerramento === 'ok' ? '' : ' <i>A gravação dessa frase ainda não chegou: por enquanto, a legenda aparece sem voz (a guia pode falar a frase).</i>'}</span></div>
+    <div class="row">${encer.on ? `<button class="btn" data-act="enc-play">↻ Repetir o encerramento</button><button class="btn ghost" data-act="enc-sair">Voltar aos cartões da revelação</button>` : `<button class="btn ghost" data-act="enc-play">Ir direto para o encerramento →</button>`}</div>
+    <div class="gnote"><b>Perguntas para levar para casa</b><span>Por que uma cidade precisa de leis? Se a lei existe e ninguém sabe, o que falta? A quem vocês contariam que falta placa na Hercílio Luz?</span></div>
+    <p class="footnote">Conferir os textos com o texto oficial da lei antes da visita.</p>
+    <div class="row"><span class="spacer"></span><button class="btn ghost" data-act="restart">Recomeçar a simulação</button></div>`;
+}
+
+// ---------------- Telão (sem nenhum botão) ----------------
+const tv = (etapa, body, full) => `<div class="tv"><div class="t-top"><span>Plenário em Jogo</span><span>${etapa}</span></div>${full ? `<div style="position:relative">${body}</div>` : `<div class="t-body">${body}</div>`}</div>`;
+function T_cena() {
+  if (comic.done) {
+    const q = QUESTIONS[comic.qi];
+    return `<div class="t-q" data-k="${comic.qi}"><p class="qtxt">${esc(q.t)}</p>${q.j ? '<p class="qjust">Justifique sua resposta.</p>' : ''}</div>`;
+  }
+  const P = ab.phase;
+  if (P === 'entrada') return `<div class="t-full t-entrada ${imgState[RUA] === 'ok' ? 'com-img' : ''}">${imgState[RUA] === 'ok' ? `<div class="ent-cena"><img class="art" src="${RUA}" alt="Rua Hercílio Luz com pessoas, bicicletas e motos passando"><div class="figs" aria-hidden="true"></div></div>` : '<div class="rua-ph" aria-hidden="true"></div>'}
+    <div class="t-titulo${ent.playing ? ' some' : ''}"><span>Caso 001</span><b>Plenário em Jogo</b></div>${ent.playing ? legendaHTML() : ''}${imgState[RUA] === 'ok' ? '' : '<span class="prov">Provisório · a ilustração da Rua Hercílio Luz vazia entra aqui</span>'}</div>`;
+  if (P === 'apres') {
+    if (vidState.apres === 'ok') return `<div class="t-full"><video class="t-video" src="${VIDEOS.apres}" playsinline preload="auto"></video></div>`;
+    return `<div class="t-full">${apresHTML(NARRADOR[ab.k])}</div>`;
+  }
+  if (P === 'pausa') {
+    const fase = pausa.left === 0 ? 'Tempo!' : pausa.running || pausa.left < PAUSA_S ? pausaFase(pausa.left) : 'Pausa de 2 minutos';
+    return tv('Abertura · Palpites em duplas', `
+      <p class="t-h" style="font-size:4.6cqw">${esc(PERGUNTA_PAUSA)}</p>
+      <p class="t-sub" style="font-size:2.4cqw;margin:0">✏️ Em duplas, escrevam o palpite numa folha de papel.</p>
+      <div class="t-row"><div class="pcards mini">${cardPersonagem('Caio')}${cardPersonagem('Lia')}</div>
+        <div style="margin-left:auto;text-align:right"><div class="t-sub">${fase}</div><div class="t-big ${pausa.left <= 20 ? 'low' : ''}">${mmss(pausa.left)}</div></div></div>`);
+  }
+  if (P === 'leitores') return T_leitores();
+  if (P === 'cena') {
+    if (vidState.cena === 'ok') return `<div class="t-full"><video class="t-video" src="${VIDEOS.cena}" playsinline preload="auto"></video></div>`;
+    return `<div class="t-full">${panelHTML(QUADROS[comic.i])}</div>`;
+  }
+  return tv('Abertura · Retomada', `<p class="t-h" style="font-size:5.4cqw;line-height:1.15;text-align:center;max-width:24ch;margin-inline:auto;text-wrap:balance">Alguém de vocês imaginou uma situação semelhante ao ocorrido?</p><p class="t-sub" style="font-size:2.6cqw;text-align:center;margin-top:2cqw">🔄 Troquem a folha com a dupla ao lado. Achou algo parecido? Levante a mão!</p>`);
+}
+function T_grupos() {
+  if (!S.formed) return tv('Etapa 2 · Grupos', `<p class="t-h">Vamos formar os grupos</p><p class="t-sub">Metade dos grupos vai se colocar no lugar da Lia, e metade no lugar do Caio.</p>`);
+  const done = S.groups.filter(g => g.rule.trim()).length;
+  return tv(`Etapa 2 · Regras entregues: ${done} de ${S.groups.length}`, `
+    <div class="t-missao"><div class="lia"><b>Coloquem-se no lugar da Lia</b>Que regra deixaria a Hercílio Luz melhor para quem anda a pé?</div>
+      <div class="caio"><b>Coloquem-se no lugar do Caio</b>Que regra deixaria a Hercílio Luz melhor para quem anda de moto?</div></div>
+    <div class="t-row"><div class="t-big ${S.disc.left <= 30 ? 'low' : ''}" style="font-size:5cqw">${S.disc.left === 0 ? 'Tempo!' : mmss(S.disc.left)}</div>
+      <p class="t-sub" style="font-size:1.8cqw">Lembrem: todo mundo vai ter que seguir a regra, inclusive quem está no outro lugar.</p></div>
+    <div class="t-groups">${S.groups.map(g => { const ok = !!g.rule.trim(); return `
+      <div class="t-g ${sideClass(g.side)} ${ok ? 'ok' : ''}"><strong>${nm(g.id)}</strong><span class="tag ${sideClass(g.side)}">${g.side}</span><span class="n">${g.size} alunos</span><span class="st">${ok ? '✓ Pronta' : 'Discutindo…'}</span></div>`; }).join('')}</div>`);
+}
+function T_tribuna() {
+  const T = S.tribuna;
+  if (!T.order.length) return tv('Etapa 3 · Tribuna', `<p class="t-h">Tribuna</p>`);
+  if (T.finished) return tv('Etapa 3 · Tribuna', `<p class="t-h">Todos os porta-vozes falaram</p><p class="t-sub">Agora, a turma tenta chegar a um acordo.</p>`);
+  const V = triView(T);
+  const bank = s => `<div class="t-bank ${sideClass(s)} ${s === V.side ? 'now' : ''}"><span>Bancada ${s === 'Lia' ? 'da Lia' : 'do Caio'}</span><b>${mmss(Math.max(0, secs(V.bankNow(s))))}</b></div>`;
+  return tv(`Etapa 3 · Tribuna · ${T.pos + 1} de ${T.order.length}`, `
+    <div class="t-row"><div><div class="t-sub">${V.graca ? 'Prepare-se, Grupo' : T.running ? 'Fala do Grupo' : 'A seguir: Grupo'} ${nm(V.g.id)}</div><div class="t-big ${V.graca ? '' : V.left <= 10000 ? 'low' : ''}" ${V.graca ? 'style="color:var(--brass)"' : ''}>${V.graca ? V.conta : fmt(V.left)}</div></div>
+      <div class="t-banks">${bank('Lia')}${bank('Caio')}</div></div>
+    <div class="t-rule ${sideClass(V.side)}"><span class="tag ${sideClass(V.side)}">Grupo ${nm(V.g.id)} · lado ${V.side === 'Lia' ? 'da Lia' : 'do Caio'}</span><div class="txt">${esc(V.g.rule || '(regra ainda não escrita)')}</div></div>`);
+}
+function T_consenso() {
+  const C = S.consenso;
+  if (C.result === 'yes') return tv('Etapa 4 · Consenso', `
+    <p class="t-h">A turma chegou a um acordo!</p>
+    <p class="t-sub" style="font-size:2.6cqw">Isso é raro. Agora vamos ver se o acordo se confirma quando cada um vota sozinho, em segredo.</p>`);
+  if (C.left === 0) return tv('Etapa 4 · Consenso', `
+    <p class="t-h" style="color:var(--warn)">Tempo esgotado!</p>
+    <p class="t-sub" style="font-size:2.8cqw">Sem acordo, a decisão vai para o voto.</p>`);
+  return tv('Etapa 4 · Consenso', `
+    <div class="t-row"><div class="t-big ${C.left <= 20 ? 'low' : ''}">${mmss(C.left)}</div><p class="t-h">A turma consegue escolher uma regra sem votar?</p></div>
+    <div class="t-mini">${S.groups.map(g => `<div class="${sideClass(g.side)}"><b>${nm(g.id)}</b> · ${esc(g.rule || '…')}</div>`).join('')}</div>`);
+}
+function T_urna() {
+  const total = totalStudents(), n = S.urna.votes.length;
+  if (!S.urnaOpen && !n) return tv('Etapa 5 · Urna secreta', `<p class="t-h">Agora cada um vota sozinho, em segredo</p><p class="t-sub">O tablet vai passar de mão em mão. Ninguém vê o seu voto, nem a guia.</p>`);
+  return tv('Etapa 5 · Urna secreta', `
+    <p class="t-h">${n >= total ? 'Todos votaram!' : 'Votação em andamento'}</p>
+    <div class="t-row"><div class="t-big">${n}</div><p class="t-sub" style="font-size:3cqw">de ${total} já votaram</p></div>
+    <div class="t-bar"><i style="width:${Math.min(100, 100 * n / total)}%"></i></div>`);
+}
+function T_apuracao() {
+  const votes = S.urna.votes;
+  if (!S.revealed || !votes.length) return tv('Etapa 6 · Apuração', `<p class="t-h">Os votos estão sendo contados…</p><p class="t-sub">O resultado aparece aqui em instantes.</p>`);
+  const R = tally(S.groups, votes, S.x), max = Math.max(...R.counts.map(c => c.n), 1);
+  return tv(`Etapa 6 · Apuração · ${R.total} votos`, `
+    <div class="t-ap">${winCards(R, false)}
+    <div class="t-tally compact">${R.counts.map(c => `<div class="r ${R.winners.has(c.id) ? 'win' : ''}"><div><span>Grupo ${nm(c.id)}: ${esc(c.rule)}</span><div class="track"><i class="${sideClass(c.side)}" style="width:${100 * c.n / max}%"></i></div></div><div class="n">${c.n}</div></div>`).join('')}</div>
+    <div class="t-nos"><div class="caio"><b>${R.caio.pct}%</b>do lado do Caio votou numa regra da Lia</div><div class="lia"><b>${R.lia.pct}%</b>do lado da Lia votou numa regra do Caio</div><div class="all"><b>${R.outsidePct}%</b>votou numa regra de outro grupo</div></div></div>`);
+}
+function T_revelacao() {
+  if (encer.on) return encHTML();
+  if (revPlaying) return revMotionHTML();
+  const R = S.urna.votes.length ? tally(S.groups, S.urna.votes, S.x) : null;
+  return tv('Etapa 7 · Revelação', `
+    <p class="t-h">O que vocês acabaram de fazer é o trabalho dos vereadores</p>
+    ${R ? winCards(R, true) : ''}
+    <div class="t-cards"><div class="hl"><b>Lei municipal nº 7.796/2025</b>Itajaí já tem uma lei sobre esse tema. Ela foi feita aqui, na Câmara.</div>
+      <div><b>Mas…</b>Hoje, a Rua Hercílio Luz ainda não tem nenhuma sinalização que oriente a população. Ter a lei não basta.</div>
+      <div><b>Quem faz o quê?</b>A Câmara faz e fiscaliza a lei. A Prefeitura é quem sinaliza.</div></div>`);
+}
+
+// ---------------- Tablet (urna) ----------------
+function U_view() {
+  const U = S.urna, total = totalStudents(), sent = U.votes.length + U.pending.length;
+  if (S.step !== 4 || !S.urnaOpen) return `<div class="hidden-screen"><div class="lock">Urna fechada</div><p>Aguardando a guia abrir a votação.</p></div>`;
+  if (sent >= total) return `<div class="hidden-screen"><div class="lock">Todos votaram</div><p>Pode devolver o tablet para a guia.</p></div>`;
+  if (U.phase === 'ready') return `<div class="hidden-screen"><div class="lock">Sua vez de votar</div><p>Ninguém vê o seu voto. Quando estiver pronto, toque no botão.</p><button class="btn" data-act="u-begin">Estou pronto</button></div>`;
+  if (U.phase === 'group') return `<h2>De qual grupo você é?</h2><p class="sum">Serve só para mostrar no final como a turma mudou de ideia. Seu nome não aparece.</p>
+    <div class="pick">${S.groups.map(g => { const cheio = grupoCheio(g);
+      return `<button class="${sideClass(g.side)}" data-ug="${g.id}" ${cheio ? 'disabled' : ''}>Grupo ${nm(g.id)} · ${g.side}${cheio ? ' · todos já votaram' : ''}</button>`; }).join('')}</div>
+    <p class="helper">Se o seu grupo aparece como "todos já votaram", chame a guia.</p>`;
+  if (U.phase === 'rule') return `<h2>Qual regra você quer para a rua?</h2>
+    ${U.noOwn ? `<p class="helper">Não vale votar na regra do seu próprio grupo.</p>` : ''}
+    <div class="ballot">${S.groups.map(g => `<button aria-pressed="${U.chosenRule === g.id}" data-ur="${g.id}" ${U.noOwn && g.id === U.chosenGroup ? 'disabled' : ''}>
+      <span class="tag ${sideClass(g.side)}">Regra do grupo ${nm(g.id)}</span><span>${esc(g.rule || '(regra ainda não escrita)')}</span></button>`).join('')}</div>
+    <div class="row"><button class="btn ghost" data-act="u-back">Voltar</button><span class="spacer"></span><button class="btn" data-act="u-confirm" ${U.chosenRule ? '' : 'disabled'}>Confirmar meu voto</button></div>`;
+  return `<div class="hidden-screen"><div class="lock">Voto guardado</div><p>Passe o tablet para a próxima pessoa.</p><button class="btn" data-act="u-next">Próxima pessoa</button></div>`;
+}
+function U_net() {
+  const U = S.urna;
+  return `<div class="net ${S.wifi ? '' : 'off'}"><span class="dot"></span><span>${S.wifi ? 'Conectado à rede da Câmara' : 'Sem rede'}${U.pending.length ? ` · ${U.pending.length} ${U.pending.length === 1 ? 'voto guardado' : 'votos guardados'} aguardando envio` : ''}</span><span class="spacer"></span>
+    <button data-act="wifi">${S.wifi ? 'Simular queda do Wi-Fi' : 'Religar o Wi-Fi'}</button></div>`;
+}
+
+// ---------------- Estado da urna e ações ----------------
+function startUrna() {
+  const U = S.urna;
+  U.votes = []; U.pending = []; U.phase = 'ready'; U.chosenGroup = null; U.chosenRule = null;
+}
+/* Quantos já votaram por grupo (votos enviados + guardados sem rede). O grupo trava quando atinge o tamanho. */
+function votosDoGrupo(id) { const U = S.urna; return [...U.votes, ...U.pending].filter(v => v.group === id).length; }
+function grupoCheio(g) { return votosDoGrupo(g.id) >= g.size; }
+function sendVote(v) { if (REDE.on) return redeVoto(v); (S.wifi ? S.urna.votes : S.urna.pending).push(v); }
+function fillVotes() {
+  const U = S.urna, q = buildQueue(), seen = {};
+  for (const v of [...U.votes, ...U.pending]) seen[v.group] = (seen[v.group] ?? -1) + 1;
+  const counted = {};
+  for (const g of q) {
+    counted[g] = (counted[g] ?? -1) + 1;
+    if (counted[g] <= (seen[g] ?? -1)) continue;
+    const prefs = PREF[g] ?? S.groups.map(x => x.id).filter((_, k) => k % 3 === (g.charCodeAt(0) % 3));
+    let r = prefs[counted[g] % prefs.length];
+    if (!S.groups.some(x => x.id === r)) r = S.groups[0].id;
+    if (U.noOwn && r === g) r = S.groups.find(x => x.id !== g).id;
+    U.votes.push({ group: g, rule: r });
+  }
+  U.votes.push(...U.pending); U.pending = [];
+  U.votes.length = Math.min(U.votes.length, totalStudents());
+  U.phase = 'ready';
+}
+
+// ---------------- URNA EM REDE (servidor do PC + tablets com o App) ----------------
+/* Aberta pelo servidor da urna (npm run servidor -- pasta), a votação acontece no servidor:
+   os tablets com o App "Visita Cidadã" mandam os votos pelo Wi-Fi, o servidor aplica o limite por grupo
+   e a guia/telão mostram a contagem. Aberta pelo arquivo (sem servidor), tudo funciona como antes. */
+const REDE = { on: false, sessao: null, minha: null, enderecos: [], aparelhos: [], erro: '', aviso: '', seq: 0, enviando: false, idsServidor: new Set(), assin: '' };
+const redeLetra = nome => (S.groups.find(g => nm(g.id) === nome) || {}).id;
+const redeGrupos = () => S.groups.map(g => ({ id: nm(g.id), side: g.side, size: g.size, rule: (g.rule || '').trim() }));
+async function redeApi(metodo, caminho, corpo) {
+  const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 4000);
+  try {
+    const r = await fetch(caminho, { method: metodo, headers: { 'Content-Type': 'application/json' }, body: corpo ? JSON.stringify(corpo) : undefined, signal: ctrl.signal, cache: 'no-store' });
+    const dados = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(dados.erro || `Erro ${r.status}`); e.servidor = true; throw e; }
+    return dados;
+  } finally { clearTimeout(t); }
+}
+const redeMsg = e => e && e.servidor ? e.message : 'O servidor da urna não respondeu. Confira a janela do Terminal no Mac.';
+function redeAplica(g) {
+  REDE.sessao = g.sessao; REDE.enderecos = g.enderecos || []; REDE.aparelhos = g.aparelhos || [];
+  if (!REDE.minha || g.sessao !== REDE.minha) return; // votação de outro momento: não mistura
+  redeAdotaLocais(); // votos deste computador ainda não confirmados não se perdem
+  const doServidor = (g.votos || []).map(v => ({ id: v.id, group: redeLetra(v.group), rule: redeLetra(v.rule) })).filter(v => v.group && v.rule);
+  REDE.idsServidor = new Set(doServidor.map(v => v.id));
+  S.urna.votes = doServidor;
+  S.urna.pending = S.urna.pending.filter(v => !REDE.idsServidor.has(v.id));
+}
+async function redeAcao(caminho, corpo) {
+  if (!REDE.on) return null;
+  try { const g = await redeApi('POST', caminho, corpo); REDE.erro = ''; REDE.minha = g.sessao; redeAplica(g); return g; }
+  catch (e) { REDE.erro = redeMsg(e); return null; }
+  finally { render(); }
+}
+/* Começa uma votação nova no servidor com a turma atual (apaga votos antigos). */
+const redeLimpar = () => redeAcao('/api/guia/limpar', { groups: redeGrupos(), noOwn: S.urna.noOwn });
+async function redeAbrir() {
+  if (!REDE.minha) { const g = await redeLimpar(); if (!g) return; }
+  const g = await redeAcao('/api/guia/abrir', { groups: redeGrupos(), noOwn: S.urna.noOwn });
+  if (g) { S.urnaOpen = true; render(); }
+}
+/* Votos deste computador que ainda não estão no servidor viram fila de envio (com id próprio). */
+function redeAdotaLocais() {
+  const U = S.urna, locais = U.votes.filter(v => !v.id || !REDE.idsServidor.has(v.id));
+  if (!locais.length) return;
+  U.votes = U.votes.filter(v => v.id && REDE.idsServidor.has(v.id));
+  for (const v of locais) { if (!v.id) v.id = `mac-${Date.now().toString(36)}-${++REDE.seq}`; U.pending.push(v); }
+}
+function redeVoto(v) { v.id = `mac-${Date.now().toString(36)}-${++REDE.seq}`; S.urna.pending.push(v); redeEnviar(); }
+async function redeEnviar() {
+  const U = S.urna;
+  if (!REDE.on || REDE.enviando || !U.pending.length || !REDE.minha || !S.wifi) return;
+  REDE.enviando = true;
+  const lote = U.pending.slice(0, 50);
+  try {
+    const r = await redeApi('POST', '/api/votos', { sessao: REDE.minha, aparelho: 'mac-da-guia', pendentes: U.pending.length,
+      votos: lote.map(v => ({ id: v.id, group: nm(v.group), rule: nm(v.rule) })) });
+    const resp = new Map((r.respostas || []).map(x => [x.id, x.result]));
+    let recusados = 0;
+    U.pending = U.pending.filter(v => { const res = resp.get(v.id); if (!res) return true; if (res.status === 'RECUSADO') recusados++; return false; });
+    REDE.aviso = recusados ? `${recusados} ${recusados === 1 ? 'voto deste computador foi recusado' : 'votos deste computador foram recusados'} pelo servidor (grupo já completo).` : REDE.aviso;
+    REDE.erro = '';
+  } catch (e) { REDE.erro = redeMsg(e); }
+  finally { REDE.enviando = false; }
+  await redeBuscar(true);
+}
+async function redeBuscar(forcar) {
+  if (!REDE.on) return;
+  try { redeAplica(await redeApi('GET', `/api/guia?x=${S.x || 1}`)); if (REDE.erro && !REDE.erro.includes('recus')) REDE.erro = ''; }
+  catch (e) { REDE.erro = redeMsg(e); }
+  // Só redesenha quando algo da urna mudou, e só nas etapas da urna e da apuração (não interrompe animações).
+  const assin = JSON.stringify([S.urna.votes.length, S.urna.pending.length, REDE.aparelhos.map(a => [a.id, a.online, a.pendentes]), REDE.erro, REDE.aviso]);
+  if ((forcar || assin !== REDE.assin) && (S.step === 4 || S.step === 5)) { REDE.assin = assin; render(); } else REDE.assin = assin;
+  if (S.urna.pending.length && !REDE.enviando) redeEnviar();
+}
+function redeHTML() {
+  if (!REDE.on) return location.protocol.startsWith('http') ? '' : `<p class="helper">Urna só neste computador (página aberta pelo arquivo). Para usar os tablets, abra pelo servidor da urna.</p>`;
+  const tabs = REDE.aparelhos.filter(a => a.id !== 'mac-da-guia');
+  return `<div class="gnote"><b>📶 Urna em rede${REDE.enderecos.length ? ` · endereço para o tablet: ${REDE.enderecos.map(esc).join(' ou ')}` : ''}</b>
+    <span>${tabs.length ? tabs.map(a => `${esc(a.id)}: ${a.online ? 'conectado' : `sem sinal há ${a.vistoHa} s`}${a.pendentes ? ` · ${a.pendentes} guardado(s)` : ''}`).join(' · ') : 'Nenhum tablet conectou ainda.'}</span>
+    ${REDE.erro ? `<span style="color:#b3261e;font-weight:700">${esc(REDE.erro)}</span>` : ''}${REDE.aviso ? `<span style="color:#b3261e">${esc(REDE.aviso)}</span>` : ''}</div>`;
+}
+if (location.protocol.startsWith('http')) {
+  redeApi('GET', '/api/urna').then(() => { REDE.on = true; redeBuscar(true); setInterval(() => redeBuscar(false), 1500); render(); }).catch(() => {});
+}
+// Depois de cada clique (votar no painel do computador, religar o Wi-Fi simulado, completar com exemplos), envia o que ficou pendente.
+document.addEventListener('click', () => setTimeout(() => { if (REDE.on && S.urna && S.step === 4) { redeAdotaLocais(); redeEnviar(); } }, 0));
+
+// ---------------- Render ----------------
+const G_VIEWS = [G_cena, G_grupos, G_tribuna, G_consenso, G_urna, G_apuracao, G_revelacao];
+const T_VIEWS = [T_cena, T_grupos, T_tribuna, T_consenso, T_urna, T_apuracao, T_revelacao];
+const last = {};
+/* ===== Modo apresentação: o telão em outra janela (para levar ao monitor externo / projetor) =====
+   A janela é aberta a partir desta (about:blank, mesma origem) e recebe o HTML do telão a cada render.
+   Animações e figurantes procuram o telão com TDOC(). O som continua saindo desta janela. */
+let telaoWin = null;
+const TDOC = () => (telaoWin && !telaoWin.closed) ? telaoWin.document : document;
+function telaoFS(d) { if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else { const el = d.documentElement; (el.requestFullscreen || el.webkitRequestFullscreen).call(el); } }
+function abrirTelao() {
+  if (telaoWin && !telaoWin.closed) { telaoWin.focus(); return; }
+  let w = window.open('', 'plenario-telao', 'popup,width=1280,height=760');
+  // Página aberta pelo arquivo e recarregada: a janela antiga do telão ficou inacessível. Fecha e abre outra.
+  try { if (w) w.document; } catch (e) { w.close(); w = window.open('', 'plenario-telao-' + Date.now(), 'popup,width=1280,height=760'); }
+  if (!w) { telaoAviso = 'O navegador bloqueou a janela. Permita pop-ups para este arquivo e tente de novo.'; return render(); }
+  const d = w.document;
+  d.open(); d.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Telão · Plenário em Jogo</title></head><body></body></html>'); d.close();
+  const base = d.createElement('base'); base.href = location.href; d.head.appendChild(base);
+  document.querySelectorAll('style, link[rel=stylesheet]').forEach(n => { const c = d.importNode(n, true); if (n.href) c.href = n.href; d.head.appendChild(c); });
+  const st = d.createElement('style');
+  st.textContent = 'html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:default}.tw{position:fixed;inset:0;display:grid;place-items:center}.tw .telao{width:min(100vw,calc(100vh*16/9));border-radius:0}.dica{position:fixed;left:50%;bottom:16px;translate:-50% 0;color:#fff;font:600 15px/1.4 system-ui,sans-serif;background:rgba(0,0,0,.72);padding:8px 14px;border-radius:8px;transition:opacity .6s;z-index:9999;text-align:center}.dica.some{opacity:0;pointer-events:none}';
+  d.head.appendChild(st);
+  d.body.innerHTML = '<div class="tw"><div class="telao" id="telao" aria-live="polite"></div></div><div class="dica">Arraste esta janela para o telão e dê dois cliques nela (ou tecle F) para tela cheia.</div>';
+  const dica = d.querySelector('.dica');
+  d.addEventListener('dblclick', () => telaoFS(d));
+  d.addEventListener('keydown', e => { if (e.key === 'f' || e.key === 'F') telaoFS(d); });
+  d.addEventListener('fullscreenchange', () => dica.classList.toggle('some', !!d.fullscreenElement));
+  setTimeout(() => dica.classList.add('some'), 12000);
+  /* Se a guia for recarregada (F5, Cmd+R), a janela do telão continua aberta, mas a página nova não sabe dela.
+     O próprio telão procura a guia a cada segundo e se apresenta de novo. */
+  const reata = d.createElement('script');
+  reata.textContent = "setInterval(function(){var o=window.opener;if(!o||o.closed)return;try{o.document;if(o.__telaoAdota)o.__telaoAdota(window);}catch(e){if(!document.getElementById('orfao')){var a=document.createElement('div');a.id='orfao';a.className='dica';a.textContent='A guia foi recarregada. Na guia, toque em «Abrir o telão em outra janela» para religar esta tela.';document.body.appendChild(a);}}},1000);";
+  d.body.appendChild(reata);
+  telaoWin = w; telaoAviso = ''; last.telao = null; render();
+}
+window.__telaoAdota = w => {
+  if (telaoWin === w || !w || w.closed || !w.document.getElementById('telao')) return;
+  telaoWin = w; telaoAviso = ''; last.telao = null; render();
+};
+let telaoAviso = '';
+setInterval(() => { if (telaoWin && telaoWin.closed) { telaoWin = null; last.telao = null; render(); } }, 1000);
+function put(id, html) {
+  if (id === 'telao' && telaoWin && !telaoWin.closed) {
+    const el = telaoWin.document.getElementById('telao');
+    if (last.telao !== html) { el.innerHTML = html; last.telao = html; }
+    const aviso = '<div class="tv"><div class="t-body"><p class="t-h" style="font-size:3cqw">📺 O telão está aberto na outra janela</p><p class="t-sub">Feche aquela janela para voltar a ver o telão aqui.</p></div></div>';
+    if ($('telao').dataset.fora !== '1') { $('telao').innerHTML = aviso; $('telao').dataset.fora = '1'; }
+    return;
+  }
+  if (id === 'telao' && $('telao').dataset.fora === '1') { delete $('telao').dataset.fora; last.telao = null; }
+  if (last[id] !== html) { $(id).innerHTML = html; last[id] = html; }
+}
+function render() {
+  { const av = $('telao-aviso'); if (av && av.textContent !== telaoAviso) av.textContent = telaoAviso; }
+  put('steps', STEPS.map((s, i) => `<button data-go="${i}" ${i === S.step ? 'aria-current="step"' : ''}><span>${i + 1}</span>${s}</button>`).join('')
+    + `<button class="reset" data-act="restart" title="Volta tudo aos exemplos iniciais e à etapa 1">Recomeçar</button>`);
+  put('telao', T_VIEWS[S.step]());
+  put('tablet', U_view());
+  put('net', U_net());
+  if (document.activeElement?.tagName === 'TEXTAREA') { aplicaFalas(); return; } // não redesenha a guia enquanto ela digita
+  put('view', G_VIEWS[S.step]());
+  aplicaFalas();
+}
+/* Falas reveladas pela guia: os voluntários leem ao microfone e cada toque mostra o balão seguinte. */
+function falasDe(q) { return q ? (q.baloes ? q.baloes.length : q.chat ? q.chat.msgs.length : 0) : 0; }
+function aplicaFalas() {
+  for (const pn of [...document.querySelectorAll('.panel.revela'), ...(TDOC() !== document ? TDOC().querySelectorAll('.panel.revela') : [])]) {
+    pn.querySelectorAll('.balao, .fone .msg').forEach((el, n) => el.classList.toggle('on', n < (comic.b || 0)));
+  }
+}
+function comicFala() {
+  const q = QUADROS[comic.i];
+  if ((comic.b || 0) < falasDe(q)) { comic.b = (comic.b || 0) + 1; render(); } else comicNext();
+}
+function go(i) {
+  if (S.tribuna.running && i !== 2) triEnd();
+  if (revPlaying || encer.on) { stopNarr(); revPlaying = false; encer.on = false; }
+  stopTick(); S.consenso.running = false; S.disc.running = false; pausa.running = false; S.editing = null;
+  if (i === 2 && !S.tribuna.started) S.tribuna = newTribuna();
+  S.step = i; render(); $('view').scrollTop = 0;
+}
+function resetAll() {
+  stopTick();
+  Object.assign(comic, { i: 0, paused: false, done: false, qi: 0 });
+  stopNarr(); ent.fim = false; Object.assign(ab, { phase: 'entrada', k: 0, palpites: '', vidFim: false }); Object.assign(pausa, { left: PAUSA_S, running: false });
+  S.groups = SAMPLE.map(g => ({ ...g }));
+  S.formed = false; S.alunos = 28; S.editing = null; S.draft = '';
+  S.discussed = new Set();
+  S.tribuna = { order: [] };
+  S.consenso = { left: 120, running: false, result: null };
+  S.tablets = 3; S.plan = null; S.disc = { left: 300, running: false };
+  S.urna = { votes: [], pending: [], phase: 'ready', chosenGroup: null, chosenRule: null, noOwn: false };
+  S.urnaOpen = false; S.revealed = false; S.wifi = true; S.x = 2;
+  if (document.activeElement) document.activeElement.blur();
+  if (REDE.on) redeLimpar();
+  go(0);
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset, U = S.urna;
+  if (d.go) return go(+d.go);
+  if (d.qi !== undefined) { comic.qi = +d.qi; return render(); }
+  if (d.side) { const [i, s] = d.side.split(':'); S.groups[+i].side = s; return render(); }
+  if (d.size) { const [i, k] = d.size.split(':').map(Number); const g = S.groups[i]; g.size = Math.max(0, Math.min(5, g.size + k));
+    if (g.size === 0) S.groups.splice(i, 1); if (S.formed) applyPlan(); return render(); }
+  if (d.n) { S.alunos = Math.max(MIN_ALUNOS, Math.min(MAX_ALUNOS, S.alunos + +d.n)); return render(); }
+  if (d.x) { S.x = +d.x; return render(); }
+  if (d.tab) { S.tablets = +d.tab; applyPlan(); return render(); }
+  if (d.edit !== undefined) { S.editing = +d.edit; S.draft = S.groups[S.editing].rule; render(); $('rule-edit')?.focus(); return; }
+  if (d.ug) { const g = S.groups.find(x => x.id === d.ug); if (!g || grupoCheio(g)) return render(); U.chosenGroup = d.ug; U.phase = 'rule'; U.chosenRule = null; return render(); }
+  if (d.ur) { U.chosenRule = d.ur; return render(); }
+  if (d.leit) { leit.pronto[d.leit] = !leit.pronto[d.leit]; return render(); }
+  switch (d.act) {
+    case 'c-next': return comicNext();
+    case 'c-fala': return comicFala();
+    case 'q-replay': playQuadro(); return render();
+    case 'enc-play': return encPlay();
+    case 'enc-sair': stopNarr(); encer.on = false; return render();
+    case 'rev-play': { encer.on = false; stopNarr(); const a = new Audio(AUDIO.revelacao); narrEl = a; revPlaying = true; rev.run++; rev.t0 = performance.now();
+      a.onended = () => { if (narrEl === a) { narrEl = null; revPlaying = false; encPlay(); } }; a.play().catch(() => {}); return render(); }
+    case 'rev-stop': stopNarr(); revPlaying = false; return render();
+    case 'ab-apres': return abGo('apres');
+    case 'ent-play': return playEntrada();
+    case 'ent-stop': stopNarr(); return render();
+    case 'ab-k-next': ab.k = Math.min(NARRADOR.length - 1, ab.k + 1); playNarr(); return render();
+    case 'narr-replay': playNarr(); return render();
+    case 'ab-k-prev': if (ab.k > 0) { ab.k--; playNarr(); return render(); } return abGo('entrada');
+    case 'ab-pausa': abGo('pausa'); pausa.left = pausa.left || PAUSA_S; return render();
+    case 'pausa-start': return runTimer(pausa, () => beep(440, 0.6));
+    case 't-start': return runTimer(TIMERS[d.t]()[0], () => beep(440, 0.6));
+    case 't-pause': { stopTick(); TIMERS[d.t]()[0].running = false; return render(); }
+    case 't-end': { const o = TIMERS[d.t]()[0]; stopTick(); o.running = false; o.left = 0; beep(440, 0.6); return render(); }
+    case 't-reset': { const [o, full] = TIMERS[d.t](); stopTick(); o.running = false; o.left = full; return render(); }
+    case 'abrir-telao': return abrirTelao();
+    case 'ab-cena': return abGo('cena');
+    case 'ab-leitores': return abGo('leitores');
+    case 'ab-pausa-volta': return abGo('pausa');
+    case 'leit-play': return leitPlay();
+    case 'leit-stop': leitStop(); return render();
+    case 'ab-retomada': return abGo('retomada');
+    case 'ab-perguntas': comic.done = true; comic.qi = 0; return render();
+    case 'vid-play': { const v = telaoVideo(); if (v) { v.muted = false; v.onended = () => { ab.vidFim = true; render(); }; v.play().catch(() => { v.muted = true; v.play(); }); } return; }
+    case 'vid-pause': telaoVideo()?.pause(); return;
+    case 'vid-restart': { const v = telaoVideo(); if (v) { v.currentTime = 0; ab.vidFim = false; render(); } return; }
+    case 'c-back': return comicBack();
+    case 'q-prev': if (comic.qi > 0) { comic.qi--; return render(); } comic.done = false; ab.phase = 'retomada'; return render();
+    case 'q-next': comic.qi = Math.min(QUESTIONS.length - 1, comic.qi + 1); return render();
+    case 'tri-next': return triNext();
+    case 'tri-end': return triEnd();
+    case 'con-start': return runTimer(S.consenso, () => beep(440, 0.6));
+    case 'con-yes': stopTick(); S.consenso.running = false; S.consenso.result = 'yes'; return render();
+    case 'con-no': S.consenso.result = 'no'; return go(4);
+    case 'u-open': if (REDE.on) { redeAbrir(); return render(); } S.urnaOpen = true; return render();
+    case 'u-close': if (REDE.on) redeAcao('/api/guia/fechar'); S.urnaOpen = false; S.revealed = false; return go(5);
+    case 'u-begin': U.phase = 'group'; return render();
+    case 'u-back': U.phase = 'group'; U.chosenRule = null; return render();
+    case 'u-confirm': if (grupoCheio(S.groups.find(x => x.id === U.chosenGroup) || { size: 0, id: '' })) { U.phase = 'group'; return render(); } sendVote({ group: U.chosenGroup, rule: U.chosenRule }); U.phase = 'sealed'; U.chosenGroup = null; U.chosenRule = null; return render();
+    case 'u-next': U.phase = 'ready'; return render();
+    case 'u-fill': fillVotes(); return render();
+    case 'wifi': S.wifi = !S.wifi; if (S.wifi) { U.votes.push(...U.pending); U.pending = []; } return render();
+    case 'reveal': S.revealed = true; return render();
+    case 'restart': return resetAll();
+    case 'form': S.groups = formGroups(S.alunos); S.formed = true; startUrna(); if (REDE.on) redeLimpar(); S.urnaOpen = false; S.revealed = false; S.tribuna = { order: [] }; S.disc = { left: 0, running: false }; S.consenso = { left: 120, running: false, result: null }; applyPlan(); S.disc.left = S.plan.disc; return render();
+    case 'disc-start': return runTimer(S.disc, () => beep(440, 0.6));
+    case 'refazer': S.formed = false; return render();
+    case 'rule-save': S.groups[S.editing].rule = S.draft.trim(); S.editing = null; return render();
+    case 'rule-cancel': S.editing = null; return render();
+    case 'fill-rules': S.groups.forEach((g, k) => { if (!g.rule.trim()) g.rule = (SAMPLE[k] || SAMPLE[k % SAMPLE.length]).rule; }); return render();
+  }
+});
+document.addEventListener('input', e => {
+  if (e.target.dataset?.draft) S.draft = e.target.value;
+  if (e.target.dataset?.palp) ab.palpites = e.target.value;
+  if (e.target.id === 'alunos') { const v = parseInt(e.target.value, 10); S.alunos = Number.isNaN(v) ? 0 : v; }
+});
+document.addEventListener('change', e => {
+  if (e.target.id === 'alunos') return render();
+  if (e.target.id === 'noown') { S.urna.noOwn = e.target.checked; render(); } });
+document.addEventListener('focusout', e => { if (e.target.tagName === 'TEXTAREA') setTimeout(render, 0); });
+document.addEventListener('keydown', e => {
+  if (S.step !== 0 || comic.done || ab.phase !== 'cena' || /TEXTAREA|INPUT/.test(document.activeElement?.tagName || '')) return;
+  if (e.key === 'ArrowRight') comicFala(); else if (e.key === 'ArrowLeft') comicBack();
+});
+const start = location.hash.match(/^#etapa-([1-7])$/);
+if (start) S.step = +start[1] - 1;
+render();
+window.__sim = { S, go, fillVotes, tally };
+/* Figurantes da tela de entrada: pessoas, bicicletas e motos andando pela Rua Hercílio Luz.
+   Perspectiva simples: horizonte em HZ; altura da figura = (y - HZ); x converge para o ponto de fuga VX. */
+const FIG = (() => {
+  const HZ = 0.47, VX = 0.405, NEAR = 0.45;
+  const TIPOS = {
+    'tras-mulher-sacola': ['pe', -1], 'tras-senhor-bone': ['pe', -1], 'tras-homem-mochila': ['pe', -1], 'tras-moca-rabo': ['pe', -1],
+    'frente-mulher-chapeu': ['pe', 1], 'frente-homem-cafe': ['pe', 1], 'frente-idosa-bengala': ['pe', 1], 'frente-jovem-moletom': ['pe', 1],
+    'bike-tras': ['bike', -1], 'bike-frente': ['bike', 1], 'moto-tras': ['moto', -1], 'moto-frente': ['moto', 1] };
+  const NOMES = Object.keys(TIPOS);
+  const DUR = { pe: [15, 20], bike: [7, 9], moto: [5, 6.5] };
+  const LANES = [-0.30, -0.18, -0.06, 0.06, 0.16, 0.26];
+  const ZF = 7.5, ZN = 0.95;
+  for (const n of NOMES) { const im = new Image(); im.src = `figurantes/${n}.png`; }
+  let ags = [], lastSpawn = 0, tPrev = 0;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  function novo(u0) {
+    const pool = Math.random() < 0.72 ? NOMES.filter(n => TIPOS[n][0] === 'pe') : NOMES.filter(n => TIPOS[n][0] !== 'pe');
+    const livres = pool.filter(n => !ags.some(a => a.n === n));
+    const n = (livres.length ? livres : pool)[Math.floor(Math.random() * (livres.length ? livres : pool).length)];
+    const [k, dir] = TIPOS[n];
+    let lane = LANES[Math.floor(Math.random() * LANES.length)];
+    if (k !== 'pe') lane = dir > 0 ? rnd(0.02, 0.12) : rnd(-0.16, -0.06);
+    return { n, k, dir, lane, dur: rnd(...DUR[k]), u: u0 ?? (dir > 0 ? 0 : 1), ph: Math.random() * 6.28, el: null };
+  }
+  function pos(a) {
+    const z = ZF + (ZN - ZF) * a.u, d = 0.45 / z;
+    const y = HZ + d, x = VX + a.lane * d / NEAR, h = d * (a.k === 'pe' ? 1 : 1.05);
+    return { x, y, h };
+  }
+  function tick(t) {
+    requestAnimationFrame(tick);
+    const box = TDOC().querySelectorAll('#telao .figs');
+    const dt = Math.min(0.1, (t - tPrev) / 1000 || 0); tPrev = t;
+    if (!box.length) { if (ags.length) ags = []; return; }
+    if (!ags.length) for (let i = 0; i < 9; i++) ags.push(novo(rnd(0.05, 0.85)));
+    lastSpawn += dt;
+    if (lastSpawn > 1.4 && ags.length < 11) { ags.push(novo()); lastSpawn = 0; }
+    for (const a of ags) {
+      a.u += a.dir * dt / a.dur;
+      const p = pos(a), host = box[0];
+      if (!a.el || a.el.parentNode !== host) { a.el = new Image(); a.el.src = `figurantes/${a.n}.png`; a.el.alt = ''; host.appendChild(a.el); }
+      const passo = a.k === 'pe' ? Math.abs(Math.sin(t / 1000 * 4.2 + a.ph)) * 0.035 : 0;
+      const ginga = a.k === 'pe' ? Math.sin(t / 1000 * 4.2 + a.ph) * 1.6 : Math.sin(t / 1000 * 1.3 + a.ph) * 0.8;
+      const fade = Math.min(1, a.u / 0.07, (1 - a.u) / 0.07, a.dir > 0 ? (1 - a.u) / 0.12 : 1);
+      a.el.style.left = (p.x * 100) + '%'; a.el.style.top = ((p.y - passo * p.h) * 100) + '%';
+      a.el.style.height = (p.h * 100) + '%'; a.el.style.opacity = Math.max(0, fade).toFixed(3);
+      a.el.style.transform = `translate(-50%, -100%) rotate(${ginga.toFixed(2)}deg)`; a.el.style.zIndex = Math.round(p.y * 1000);
+    }
+    ags = ags.filter(a => { const fora = a.u < 0 || a.u > 1; if (fora && a.el) a.el.remove(); return !fora; });
+  }
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(tick);
+  return { pos };
+})();
+</script>
+</body></html>
